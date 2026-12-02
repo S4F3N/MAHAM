@@ -7827,8 +7827,22 @@ async function hrLoad(){
   if(cl&&(cl.updatedAt||0)>(HR.cfg.updatedAt||0)){ HR.cfg=cl; hLsSet('maham_hr_cfg',cl); }
   for(const c of HR.cfg.companies){ const loc=HR.data[c.id], cd=await hCloudGet('hr_'+c.id); if(cd&&(!loc||(cd.updatedAt||0)>(loc.updatedAt||0))){ HR.data[c.id]=cd; hLsSet('maham_hr_'+c.id,cd); } else if(!HR.data[c.id]) HR.data[c.id]=hNewCompany(c); }
   if(!HR.cfg.companies.find(c=>c.id===HR.cfg.cur)) HR.cfg.cur=(HR.cfg.companies[0]||{}).id||'';
-  hrRender();
+  hrRender(); hrAutoPull(true);
 }
+/* ---------- سحب تلقائي من سكربت المزامنة (hrpunch_<id>) ---------- */
+async function hrAutoPull(force){
+  if(!HR.cfg||(!force&&Date.now()-(HR._pull||0)<60000)) return false; HR._pull=Date.now(); let any=false;
+  for(const c of HR.cfg.companies){ const co=HR.data[c.id]; if(!co) continue; const o=await hCloudGet('hrpunch_'+c.id); if(!o||!o.t||o.t<=(co.autoT||0)) continue;
+    Object.keys(o.punches||{}).forEach(code=>{ const m=co.punches[code]||(co.punches[code]={}); Object.keys(o.punches[code]).forEach(d=>{ const a=m[d]||(m[d]=[]); o.punches[code][d].forEach(t=>{ if(!a.includes(t)) a.push(t); }); a.sort(); }); });
+    (o.emps||[]).forEach(b=>{ const code=String(b.code||'').trim(); if(!code) return; const ex=co.emps.find(e=>e.code===code);
+      if(ex){ if(!ex.dept) ex.dept=b.dept||''; if(!ex.position) ex.position=b.position||''; if(!ex.hireDate&&b.hire) ex.hireDate=b.hire; return; }
+      co.emps.push({id:uid(),code,name:b.name||('موظف '+code),dept:b.dept||'',position:b.position||'',hireDate:b.hire||'',phone:b.phone||'',email:b.email||'',basic:0,housing:0,transport:0,other:0,status:'على رأس العمل'}); });
+    co.autoT=o.t; co.lastImport='تلقائي — '+new Date(o.t).toLocaleString('en-GB',{hour12:false}); hSave(c.id); any=true; }
+  if(any) hrRender(); return any;
+}
+function hrSyncConfigText(co){ const f=(typeof getFbConfig==='function'?getFbConfig():{})||{}; const u=(typeof fbUser!=='undefined'&&fbUser)||{};
+  return JSON.stringify({biotime_url:'http://127.0.0.1:8080',biotime_user:'',biotime_password:'',firebase_api_key:f.apiKey||'',firebase_project:f.projectId||'',firebase_email:u.email||'',firebase_password:'',company_id:co.id},null,2); }
+function hrSyncHelp(){ const co=hCo(); plnForm({title:'المزامنة التلقائية مع BioTime',noSave:true,wide:true,bodyHtml:`<ol style="margin:0 0 10px;padding-right:20px;line-height:2"><li>انسخ ملف الإعداد أدناه واحفظه باسم <b>config.json</b> داخل مجلد <b>MAHAM-BioTime-Sync</b> (في المستندات) بجانب السكربت.</li><li>اكتب في الملف كلمة مرور BioTime وكلمة مرور حساب البرنامج (تبقى على جهازك فقط).</li><li>شغّل <b>install_task.bat</b> مرة واحدة: يجدول المزامنة كل 15 دقيقة ويشغّلها فورًا.</li></ol><textarea rows="11" readonly style="width:100%;direction:ltr;font-family:monospace;font-size:12px">${hE(hrSyncConfigText(co))}</textarea><div style="margin-top:8px"><button class="btn btn-filled" onclick="axCopy(hrSyncConfigText(hCo()))">📋 نسخ ملف الإعداد</button> <button class="btn btn-glass" onclick="hrAutoPull(true).then(x=>_showToast(x?'تم سحب بيانات جديدة':'لا بيانات جديدة','info'))">🔄 سحب الآن</button></div><p class="hr-note">آخر مزامنة: ${hE(co.lastImport||'لم تتم')}</p>`}); }
 function hNewCompany(c){
   return {id:c.id,name:c.name||'',cr:'',workStart:'08:00',workEnd:'17:00',breakMin:60,offDays:[5],graceMin:0,cycleDay:27,deductBase:'total',divisor:30,absentMult:1,trialUntil:'',incomplete:'flag',annual:21,annual5:30,
     emps:[],leaves:[],viol:[],adj:[],fin:[],holidays:[],payruns:[],punches:{},lastImport:'',updatedAt:0};
@@ -7926,7 +7940,7 @@ function hActiveEmps(co,from,to){ return co.emps.filter(e=>e.status!=='منته�
 function goToHr(){
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('active', b.dataset.tab==='hr'));
   ['rep','home','urgent','plans','files','file','calendar','contacts','settings','activity','tasks','pay'].forEach(t=>{ const e=document.getElementById('page-'+t); if(e) e.classList.remove('active'); });
-  document.getElementById('page-hr').classList.add('active'); currentFileId=null; hrLoad().then(hrRender); hrRender();
+  document.getElementById('page-hr').classList.add('active'); currentFileId=null; hrLoad().then(()=>{ hrRender(); hrAutoPull(); }); hrRender();
 }
 const HR_TABS=[['dash','📊 اللوحة'],['emps','👥 الموظفون'],['att','🕘 الحضور'],['leaves','🏖 الإجازات'],['viol','📜 السجل الإداري'],['pay','💰 الرواتب'],['rep','🖨 التقارير'],['set','⚙️ الشركة والاستيراد']];
 function hrTab(t){ HR.ui.tab=t; HR.ui.empId=''; hrRender(); }
@@ -8054,7 +8068,7 @@ function hrRep(co){
 /* ---------- settings / import ---------- */
 function hrSet(co){
   return `<div class="hr-box"><h3>🏢 ${hE(co.name)}</h3><div class="hr-grid"><div class="hr-kv"><span>الدوام</span><b>${co.workStart} – ${co.workEnd} (استراحة ${co.breakMin} د)</b></div><div class="hr-kv"><span>أيام الراحة</span><b>${(co.offDays||[]).map(d=>HR_DOW[d]).join('، ')||'—'}</b></div><div class="hr-kv"><span>دورة الرواتب</span><b>من يوم ${co.cycleDay}</b></div><div class="hr-kv"><span>سماحية التأخير</span><b>${co.graceMin} د</b></div><div class="hr-kv"><span>أساس الخصم</span><b>${({total:'إجمالي الراتب',basic:'الأساسي فقط',basic_housing:'الأساسي + السكن'})[co.deductBase]}</b></div><div class="hr-kv"><span>فترة تجريبية حتى</span><b>${co.trialUntil?hDate(co.trialUntil):'لا يوجد'}</b></div></div><div class="filter-bar" style="margin-top:10px"><button class="btn btn-filled btn-sm" onclick="hrCompanyForm('${co.id}')">تعديل إعدادات الشركة</button><button class="btn btn-glass btn-sm" onclick="hrHolidayForm()">+ عطلة رسمية</button><button class="btn btn-glass btn-sm" onclick="hrHolidaysFixed()">الأعياد الثابتة (التأسيس + الوطني)</button></div>${co.holidays.length?`<div class="hr-chips">${co.holidays.sort((a,b)=>a.date.localeCompare(b.date)).map(h=>`<span class="hr-chip" onclick="hrHolidayDel('${h.id}')" title="اضغط للحذف">${hDate(h.date)} · ${hE(h.name)} ✕</span>`).join('')}</div>`:''}</div>
-  <div class="hr-box"><h3>🖐 ربط جهاز البصمة (BioTime)</h3><p class="hr-note" style="margin-top:0">${co.lastImport?'آخر استيراد: '+hE(co.lastImport)+' — ':''}الحركات: ${Object.values(co.punches).reduce((s,o)=>s+Object.values(o).reduce((a,b)=>a+b.length,0),0)}</p><div class="filter-bar"><button class="btn btn-filled btn-sm" onclick="hrImportOpen()">⬇️ استيراد الحركات والموظفين</button><button class="btn btn-glass btn-sm" onclick="hrSnippetHelp()">📋 أداة السحب من BioTime</button></div></div>
+  <div class="hr-box"><h3>🖐 ربط جهاز البصمة (BioTime)</h3><p class="hr-note" style="margin-top:0">${co.lastImport?'آخر استيراد: '+hE(co.lastImport)+' — ':''}الحركات: ${Object.values(co.punches).reduce((s,o)=>s+Object.values(o).reduce((a,b)=>a+b.length,0),0)}</p><div class="filter-bar"><button class="btn btn-filled btn-sm" onclick="hrImportOpen()">⬇️ استيراد الحركات والموظفين</button><button class="btn btn-glass btn-sm" onclick="hrSnippetHelp()">📋 أداة السحب اليدوي</button><button class="btn btn-glass btn-sm" onclick="hrSyncHelp()">🔄 مزامنة تلقائية</button></div></div>
   <div class="hr-box"><h3>⚠️ إدارة البيانات</h3><div class="filter-bar"><button class="btn btn-glass btn-sm" onclick="hrBackup()">⬇ نسخة احتياطية (JSON)</button><button class="btn btn-glass btn-sm" onclick="document.getElementById('hrRestore').click()">⬆ استعادة</button><input type="file" id="hrRestore" accept=".json" hidden onchange="hrRestore(this.files[0]);this.value=''"><button class="btn btn-danger btn-sm" onclick="hrCompanyDelete('${co.id}')">حذف الشركة وكل بياناتها</button></div></div>`;
 }
 /* ---------- forms ---------- */
