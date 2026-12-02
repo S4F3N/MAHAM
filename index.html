@@ -433,6 +433,34 @@
   .tl-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;} .tl-d{font-size:11px;color:var(--text-3);}
   .tl-st{font-size:10px;padding:1px 7px;border-radius:9px;background:rgba(128,128,128,.15);} .tl-st.ok{background:rgba(46,160,90,.18);}
   .tl-t{font-size:12px;color:var(--text-2);margin-top:2px;line-height:1.6;}
+
+  /* ---- HR ---- */
+  #page-hr{padding-bottom:90px}
+  .hr-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px} .hr-head h2{margin:0}
+  .hr-co{display:flex;gap:6px;align-items:center} .hr-co select{min-width:150px}
+  .hr-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px;-webkit-overflow-scrolling:touch}
+  .hr-tab{white-space:nowrap;background:var(--surface-1);border:1px solid var(--border);color:var(--text-2);padding:8px 14px;border-radius:999px;font:inherit;font-size:13px;cursor:pointer}
+  .hr-tab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .hr-empty{text-align:center;padding:50px 20px;color:var(--text-2)} .hr-empty p{max-width:420px;margin:8px auto 18px;line-height:1.9}
+  .hr-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px} .hr-cards.sm{grid-template-columns:repeat(auto-fit,minmax(105px,1fr));margin:8px 0}
+  .hr-card{background:var(--surface-1);border:1px solid var(--border);border-radius:var(--radius-md);padding:12px;text-align:center}
+  .hr-n{font-size:22px;font-weight:700} .hr-l{font-size:12px;color:var(--text-2);margin-top:2px}
+  .hr-card.ok .hr-n{color:var(--green)} .hr-card.warn .hr-n{color:var(--orange)} .hr-card.bad .hr-n{color:var(--purple)}
+  .hr-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+  .hr-box{background:var(--surface-1);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 16px;margin-bottom:12px} .hr-box h3{margin:0 0 10px;font-size:15px}
+  .hr-li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;cursor:pointer} .hr-li:last-child{border:0} .hr-li span{color:var(--text-2);text-align:left}
+  .hr-note{font-size:12px;color:var(--text-3);line-height:1.8;margin-top:8px}
+  .hr-scroll{overflow-x:auto} .hr-tbl{width:100%;border-collapse:collapse;font-size:13px}
+  .hr-tbl th{text-align:right;font-weight:600;color:var(--text-2);font-size:12px;padding:8px 6px;border-bottom:1px solid var(--border);white-space:nowrap}
+  .hr-tbl td{padding:8px 6px;border-bottom:1px solid var(--border);vertical-align:top} .hr-tbl tbody tr{cursor:pointer} .hr-tbl tbody tr:hover{background:var(--surface-1)}
+  .hr-tbl tfoot td{font-weight:700;border-top:2px solid var(--border)} .hr-tbl small{color:var(--text-3)}
+  .hr-tbl tr.bad td{background:var(--red-glow)} .hr-tbl tr.warn td{background:var(--orange-glow)} .hr-tbl tr.dim td{color:var(--text-3)} .hr-tbl td.bad{color:var(--purple);font-weight:700} .hr-tbl td.warn{color:var(--orange);font-weight:700}
+  .hr-warn{color:var(--orange);font-style:normal} .hr-bad{color:var(--purple);font-style:normal;font-weight:700}
+  .hr-pill{display:inline-block;font-size:11px;padding:2px 9px;border-radius:999px;background:var(--green-glow);color:var(--green)} .hr-pill.off{background:var(--surface-2);color:var(--text-2)}
+  .hr-cyc{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-size:13px}
+  .hr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px 14px} .hr-kv{display:flex;flex-direction:column;font-size:13px} .hr-kv span{font-size:11px;color:var(--text-3)}
+  .hr-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px} .hr-chip{font-size:12px;background:var(--surface-2);border:1px solid var(--border);border-radius:999px;padding:4px 10px;cursor:pointer}
+  .hr-rep{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)} .hr-rep:last-child{border:0} .hr-rep small{display:block;color:var(--text-3);font-size:12px;margin-top:2px}
   .round-card{background:var(--surface-1);border:1px solid var(--border);border-radius:var(--radius-lg);padding:17px 19px;margin-bottom:13px;backdrop-filter:var(--blur);border-right:4px solid var(--text-3);}
   .round-card.exec-تم{background:rgba(48,209,88,0.04);border-color:rgba(48,209,88,0.4);}
   .round-card.exec-لم{background:rgba(255,69,58,0.04);}
@@ -1011,6 +1039,7 @@
   <button data-tab="urgent">⚡ المهام العاجلة<span class="notif-badge tab-badge" id="urgentTabBadge" style="display:none"></span></button>
   <button data-tab="plans">🧭 الخطط<span class="notif-badge tab-badge" id="plnTabBadge" style="display:none"></span></button>
   <button data-tab="pay">💸 المدفوعات<span class="notif-badge tab-badge" id="payTabBadge" style="display:none"></span></button>
+  <button data-tab="hr">👥 الموارد البشرية</button>
   <button data-tab="rep">📑 التقارير</button>
   <button data-tab="files">الملفات</button>
   <button data-tab="tasks">المهام<span class="notif-badge tab-badge" id="tasksTabBadge" style="display:none"></span></button>
@@ -1182,6 +1211,7 @@
 
   <!-- PAYMENTS -->
   <section class="page" id="page-rep"><div id="repRoot"></div></section>
+  <section class="page" id="page-hr"><div id="hrRoot"></div></section>
   <section class="page" id="page-pay"><div id="payRoot"></div>
     <datalist id="payCatList"></datalist><datalist id="payWhoList"></datalist><datalist id="payEntList"></datalist><datalist id="payBenList"></datalist>
   </section>
@@ -2689,12 +2719,13 @@ document.querySelectorAll('nav.tabs button').forEach(btn=>{
     document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.remove('active'));
     btn.classList.add('active');
     currentFileId=null;
-    ['home','urgent','plans','pay','rep','files','tasks','calendar','contacts','activity','settings'].forEach(t=>document.getElementById('page-'+t).classList.toggle('active', t===btn.dataset.tab));
+    ['home','urgent','plans','pay','hr','rep','files','tasks','calendar','contacts','activity','settings'].forEach(t=>document.getElementById('page-'+t).classList.toggle('active', t===btn.dataset.tab));
     document.getElementById('page-file').classList.remove('active');
     if(btn.dataset.tab==='home') renderHome();
     if(btn.dataset.tab==='urgent') renderUrgentPage();
     if(btn.dataset.tab==='plans') renderPlansPage();
     if(btn.dataset.tab==='pay') renderPayPage();
+    if(btn.dataset.tab==='hr') goToHr();
     if(btn.dataset.tab==='rep') renderRepPage();
     if(btn.dataset.tab==='files') renderFilesPage();
     if(btn.dataset.tab==='tasks') renderTasksPage();
@@ -2713,7 +2744,7 @@ function goHome(){
   document.getElementById('page-contacts').classList.remove('active');
   document.getElementById('page-settings').classList.remove('active');
   document.getElementById('page-urgent').classList.remove('active');
-  document.getElementById('page-plans').classList.remove('active'); document.getElementById('page-pay').classList.remove('active'); document.getElementById('page-rep').classList.remove('active');
+  document.getElementById('page-plans').classList.remove('active'); document.getElementById('page-pay').classList.remove('active'); document.getElementById('page-hr').classList.remove('active'); document.getElementById('page-rep').classList.remove('active');
   document.getElementById('page-activity').classList.remove('active');
   document.getElementById('page-home').classList.add('active');
   currentFileId=null;
@@ -2728,7 +2759,7 @@ function goToFilesPage(){
   document.getElementById('page-contacts').classList.remove('active');
   document.getElementById('page-settings').classList.remove('active');
   document.getElementById('page-urgent').classList.remove('active');
-  document.getElementById('page-plans').classList.remove('active'); document.getElementById('page-pay').classList.remove('active'); document.getElementById('page-rep').classList.remove('active');
+  document.getElementById('page-plans').classList.remove('active'); document.getElementById('page-pay').classList.remove('active'); document.getElementById('page-hr').classList.remove('active'); document.getElementById('page-rep').classList.remove('active');
   document.getElementById('page-activity').classList.remove('active');
   document.getElementById('page-files').classList.add('active');
   currentFileId=null;
@@ -2744,7 +2775,7 @@ function goToActivity(){
   document.getElementById('page-contacts').classList.remove('active');
   document.getElementById('page-settings').classList.remove('active');
   document.getElementById('page-urgent').classList.remove('active');
-  document.getElementById('page-plans').classList.remove('active'); document.getElementById('page-pay').classList.remove('active'); document.getElementById('page-rep').classList.remove('active');
+  document.getElementById('page-plans').classList.remove('active'); document.getElementById('page-pay').classList.remove('active'); document.getElementById('page-hr').classList.remove('active'); document.getElementById('page-rep').classList.remove('active');
   document.getElementById('page-activity').classList.add('active');
   currentFileId=null;
   renderActivityPage();
@@ -2758,7 +2789,7 @@ function goToTasks(){
   document.getElementById('page-contacts').classList.remove('active');
   document.getElementById('page-settings').classList.remove('active');
   document.getElementById('page-urgent').classList.remove('active');
-  document.getElementById('page-plans').classList.remove('active'); document.getElementById('page-pay').classList.remove('active'); document.getElementById('page-rep').classList.remove('active');
+  document.getElementById('page-plans').classList.remove('active'); document.getElementById('page-pay').classList.remove('active'); document.getElementById('page-hr').classList.remove('active'); document.getElementById('page-rep').classList.remove('active');
   document.getElementById('page-activity').classList.remove('active');
   document.getElementById('page-tasks').classList.add('active');
   currentFileId=null;
@@ -2773,7 +2804,7 @@ function goToFile(id){
   document.getElementById('page-contacts').classList.remove('active');
   document.getElementById('page-settings').classList.remove('active');
   document.getElementById('page-urgent').classList.remove('active');
-  document.getElementById('page-plans').classList.remove('active'); document.getElementById('page-pay').classList.remove('active'); document.getElementById('page-rep').classList.remove('active');
+  document.getElementById('page-plans').classList.remove('active'); document.getElementById('page-pay').classList.remove('active'); document.getElementById('page-hr').classList.remove('active'); document.getElementById('page-rep').classList.remove('active');
   document.getElementById('page-activity').classList.remove('active');
   document.getElementById('page-file').classList.add('active');
   currentFileId=id; roundFilterExec=''; roundFilterType=''; roundFilterTrack='';
@@ -2788,7 +2819,7 @@ function goToCalendarDay(dateStr){
   document.getElementById('page-contacts').classList.remove('active');
   document.getElementById('page-settings').classList.remove('active');
   document.getElementById('page-urgent').classList.remove('active');
-  document.getElementById('page-plans').classList.remove('active'); document.getElementById('page-pay').classList.remove('active'); document.getElementById('page-rep').classList.remove('active');
+  document.getElementById('page-plans').classList.remove('active'); document.getElementById('page-pay').classList.remove('active'); document.getElementById('page-hr').classList.remove('active'); document.getElementById('page-rep').classList.remove('active');
   document.getElementById('page-activity').classList.remove('active');
   document.getElementById('page-calendar').classList.add('active');
   currentFileId=null;
@@ -5299,7 +5330,7 @@ function plnUpdateBadge(){
 /* ---------- navigation ---------- */
 function goToPlans(id){
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('active', b.dataset.tab==='plans'));
-  ['rep','home','urgent','files','file','calendar','contacts','settings','activity','tasks','pay'].forEach(t=>{ const e=document.getElementById('page-'+t); if(e) e.classList.remove('active'); });
+  ['rep','home','urgent','files','file','calendar','contacts','settings','activity','tasks','pay','hr'].forEach(t=>{ const e=document.getElementById('page-'+t); if(e) e.classList.remove('active'); });
   document.getElementById('page-plans').classList.add('active');
   currentFileId=null;
   if(id!==undefined) { PLN_UI.id=id||''; }
@@ -6662,7 +6693,7 @@ function payRefreshLists(){
 /* ---------- navigation ---------- */
 function goToPay(){
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('active', b.dataset.tab==='pay'));
-  ['rep','home','urgent','plans','files','file','calendar','contacts','settings','activity','tasks'].forEach(t=>{ const e=document.getElementById('page-'+t); if(e) e.classList.remove('active'); });
+  ['rep','home','urgent','plans','files','file','calendar','contacts','settings','activity','tasks','hr'].forEach(t=>{ const e=document.getElementById('page-'+t); if(e) e.classList.remove('active'); });
   document.getElementById('page-pay').classList.add('active'); currentFileId=null; renderPayPage();
 }
 function payView(v){ PAY_UI.view=v; paySaveUi(); renderPayPage(); }
@@ -7744,10 +7775,465 @@ const rpPolishRow=id=>`<div style="display:flex;gap:6px;margin-top:6px;flex-wrap
 let RP_NL='';
 function goToRep(){
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('active', b.dataset.tab==='rep'));
-  ['home','urgent','plans','pay','files','file','calendar','contacts','settings','activity','tasks'].forEach(t=>{ const e=document.getElementById('page-'+t); if(e) e.classList.remove('active'); });
+  ['home','urgent','plans','pay','files','file','calendar','contacts','settings','activity','tasks','hr'].forEach(t=>{ const e=document.getElementById('page-'+t); if(e) e.classList.remove('active'); });
   document.getElementById('page-rep').classList.add('active'); currentFileId=null; renderRepPage();
 }
 
+
+/* ====================== HR — الموارد البشرية (متعدد الشركات) ======================
+   بيانات كل شركة = مستند JSON واحد، محفوظ محليًا (localStorage) وفي السحابة داخل المجموعة
+   maham_files (docs <uid>_hr_<id>_<n>) — بدون أي تعديل على قواعد Firestore الحالية. */
+const HR_COL='maham_files', HR_CH=700000;
+const HR_LEAVE_TYPES={'سنوية':{paid:true,bal:true},'مرضية':{paid:true},'رسمية':{paid:true},'مهمة عمل':{paid:true},'استئذان (ساعات)':{paid:true,hours:true},'بدون راتب':{paid:false},'زواج / وفاة / مولود':{paid:true},'أخرى':{paid:true}};
+const HR_VIOL_KINDS=['تعهد','تنبيه','إنذار','مخالفة','خصم','تقدير'];
+const HR_FIN_KINDS={'سلفة':-1,'قسط سلفة':-1,'خصم آخر':-1,'مكافأة':1,'بدل إضافي':1,'عمولة':1,'تعويض':1};
+const HR_EMP_STATUS=['على رأس العمل','تحت التجربة','موقوف','منتهي الخدمة'];
+const HR_DOW=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+let HR={cfg:null,data:{},ui:{tab:'dash',cycle:'',day:'',empId:'',q:'',attView:'emp',loaded:false},_t:{},_n:{}};
+const hE=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hN=(v,d)=>{ v=Math.round((+v||0)*100)/100; return v.toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:2}); };
+const hDate=d=>{ if(!d) return '—'; try{ return fmtDate(d); }catch(e){ return d; } };
+function hAdd(d,n){ const x=new Date(d+'T12:00:00'); x.setDate(x.getDate()+n); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); }
+function hDow(d){ return new Date(d+'T12:00:00').getDay(); }
+function hMin(t){ if(!t) return null; const m=/^(\d{1,2}):(\d{2})/.exec(t); return m?(+m[1])*60+(+m[2]):null; }
+function hHM(min){ min=Math.round(min||0); const h=Math.floor(min/60), m=min%60; return h?`${h}س ${m}د`:`${m}د`; }
+function hDiff(a,b){ return Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/86400000); }
+
+/* ---------- storage ---------- */
+function hLsGet(k){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):null; }catch(e){ return null; } }
+function hLsSet(k,o){ try{ localStorage.setItem(k,JSON.stringify(o)); return true; }catch(e){ _showToast('تعذّر الحفظ على هذا الجهاز — المساحة ممتلئة','error'); return false; } }
+let _hrWarned=false;
+async function hCloudPut(key,obj){
+  if(typeof fbUser==='undefined'||!fbUser||!fbDb) return false;
+  try{ const uid=fbUser.uid, s=JSON.stringify(obj), n=Math.max(1,Math.ceil(s.length/HR_CH)), old=(HR._n[key]||0);
+    for(let i=0;i<n;i++) await fbDb.collection(HR_COL).doc(`${uid}_${key}_${i}`).set({uid,id:key,i,n,d:s.slice(i*HR_CH,(i+1)*HR_CH),t:Date.now()});
+    for(let i=n;i<old;i++) await fbDb.collection(HR_COL).doc(`${uid}_${key}_${i}`).delete().catch(()=>{});
+    HR._n[key]=n; return true;
+  }catch(e){ if(!_hrWarned){ _hrWarned=true; _showToast('تعذّر رفع بيانات الموارد البشرية للسحابة — محفوظة على هذا الجهاز فقط (افتح المرفقات ← قاعدة الرفع)','error',7000); } return false; }
+}
+async function hCloudGet(key){
+  if(typeof fbUser==='undefined'||!fbUser||!fbDb) return null;
+  try{ const uid=fbUser.uid, f=await fbDb.collection(HR_COL).doc(`${uid}_${key}_0`).get(); if(!f.exists) return null; const n=f.data().n||1; let s=f.data().d; HR._n[key]=n;
+    for(let i=1;i<n;i++){ const x=await fbDb.collection(HR_COL).doc(`${uid}_${key}_${i}`).get(); if(!x.exists) return null; s+=x.data().d; } return JSON.parse(s); }catch(e){ return null; }
+}
+function hSaveCfg(){ HR.cfg.updatedAt=Date.now(); hLsSet('maham_hr_cfg',HR.cfg); clearTimeout(HR._t.cfg); HR._t.cfg=setTimeout(()=>hCloudPut('hrcfg',HR.cfg),1500); }
+function hSave(cid){ cid=cid||HR.cfg.cur; const d=HR.data[cid]; if(!d) return; d.updatedAt=Date.now(); hLsSet('maham_hr_'+cid,d); clearTimeout(HR._t[cid]); HR._t[cid]=setTimeout(()=>hCloudPut('hr_'+cid,d),1500); }
+async function hrLoad(){
+  if(HR.ui.loaded) return; HR.ui.loaded=true;
+  HR.cfg=hLsGet('maham_hr_cfg')||{companies:[],cur:'',updatedAt:0};
+  HR.cfg.companies.forEach(c=>{ HR.data[c.id]=hLsGet('maham_hr_'+c.id)||hNewCompany(c); });
+  hrRender();
+  const cl=await hCloudGet('hrcfg');
+  if(cl&&(cl.updatedAt||0)>(HR.cfg.updatedAt||0)){ HR.cfg=cl; hLsSet('maham_hr_cfg',cl); }
+  for(const c of HR.cfg.companies){ const loc=HR.data[c.id], cd=await hCloudGet('hr_'+c.id); if(cd&&(!loc||(cd.updatedAt||0)>(loc.updatedAt||0))){ HR.data[c.id]=cd; hLsSet('maham_hr_'+c.id,cd); } else if(!HR.data[c.id]) HR.data[c.id]=hNewCompany(c); }
+  if(!HR.cfg.companies.find(c=>c.id===HR.cfg.cur)) HR.cfg.cur=(HR.cfg.companies[0]||{}).id||'';
+  hrRender();
+}
+function hNewCompany(c){
+  return {id:c.id,name:c.name||'',cr:'',workStart:'08:00',workEnd:'17:00',breakMin:60,offDays:[5],graceMin:0,cycleDay:27,deductBase:'total',divisor:30,absentMult:1,trialUntil:'',incomplete:'flag',annual:21,annual5:30,
+    emps:[],leaves:[],viol:[],adj:[],fin:[],holidays:[],payruns:[],punches:{},lastImport:'',updatedAt:0};
+}
+function hCo(){ return HR.data[HR.cfg&&HR.cfg.cur]||null; }
+
+/* ---------- cycles ---------- */
+function hCycleOf(co,date){ const cd=+co.cycleDay||1; const y=+date.slice(0,4), m=+date.slice(5,7), d=+date.slice(8,10);
+  if(cd<=1) return date.slice(0,7);
+  if(d>=cd){ const nm=m===12?1:m+1, ny=m===12?y+1:y; return ny+'-'+String(nm).padStart(2,'0'); } return date.slice(0,7); }
+function hCycleRange(co,key){ const cd=+co.cycleDay||1, y=+key.slice(0,4), m=+key.slice(5,7);
+  if(cd<=1){ const last=new Date(y,m,0).getDate(); return {from:key+'-01',to:key+'-'+String(last).padStart(2,'0')}; }
+  const pm=m===1?12:m-1, py=m===1?y-1:y; return {from:py+'-'+String(pm).padStart(2,'0')+'-'+String(cd).padStart(2,'0'),to:key+'-'+String(cd-1).padStart(2,'0')}; }
+function hCycleAdd(key,n){ let y=+key.slice(0,4), m=+key.slice(5,7)+n; while(m>12){ m-=12; y++; } while(m<1){ m+=12; y--; } return y+'-'+String(m).padStart(2,'0'); }
+function hCycleLabel(co,key){ const r=hCycleRange(co,key); const mn=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر']; return `دورة ${mn[+key.slice(5,7)-1]} ${key.slice(0,4)} (${hDate(r.from)} ← ${hDate(r.to)})`; }
+
+/* ---------- salary & rates ---------- */
+function hSalTotal(e){ return (+e.basic||0)+(+e.housing||0)+(+e.transport||0)+(+e.other||0); }
+function hBase(co,e){ const b=co.deductBase; return b==='basic'?(+e.basic||0):b==='basic_housing'?((+e.basic||0)+(+e.housing||0)):hSalTotal(e); }
+function hWorkMin(co,e){ const s=hMin(e.workStart||co.workStart), f=hMin(e.workEnd||co.workEnd); return Math.max(60,(f-s)-(+co.breakMin||0)); }
+function hRates(co,e){ const day=hBase(co,e)/(+co.divisor||30); return {day,min:day/hWorkMin(co,e)}; }
+
+/* ---------- day computation ---------- */
+function hLeaveOn(co,empId,date){ return co.leaves.find(l=>l.empId===empId&&l.status==='معتمدة'&&l.from<=date&&(l.to||l.from)>=date); }
+function hPunchTimes(co,e,date){ const p=((co.punches[e.code]||{})[date])||[]; return p.slice().sort(); }
+function hDay(co,e,date,nowRef){
+  const r={date,dow:hDow(date),kind:'',in:'',out:'',late:0,early:0,unpaid:0,absent:0,incomplete:false,excused:false,note:'',leave:'',times:[]};
+  if(e.hireDate&&date<e.hireDate){ r.kind='قبل التعيين'; return r; }
+  if(e.endDate&&date>e.endDate){ r.kind='بعد انتهاء الخدمة'; return r; }
+  const hol=co.holidays.find(h=>h.date===date);
+  const adj=co.adj.filter(a=>a.empId===e.id&&a.date===date);
+  const man=adj.find(a=>a.kind==='حضور يدوي'), exc=adj.find(a=>a.kind==='إعفاء');
+  const times=hPunchTimes(co,e,date); r.times=times;
+  const off=(co.offDays||[]).includes(r.dow);
+  const lv=hLeaveOn(co,e.id,date);
+  if(lv&&!(HR_LEAVE_TYPES[lv.type]||{}).hours){ r.kind='إجازة'; r.leave=lv.type; r.note=lv.type; if(!(HR_LEAVE_TYPES[lv.type]||{paid:true}).paid){ r.unpaid=1; } return r; }
+  if(hol&&!times.length){ r.kind='عطلة'; r.note=hol.name; return r; }
+  if(off&&!times.length&&!man){ r.kind='راحة'; return r; }
+  const today0=nowRef||today();
+  if(date>today0){ r.kind='قادم'; return r; }
+  if(e.noPunch){ r.kind='حاضر'; r.note='معفى من البصمة'; return r; }
+  let tin=times[0]||'', tout=times.length>1?times[times.length-1]:'';
+  if(man){ if(man.in) tin=man.in; if(man.out) tout=man.out; }
+  if(!tin){ if(date===today0&&(hMin(new Date().toTimeString().slice(0,5))<hMin(e.workEnd||co.workEnd))){ r.kind='لم يبصم بعد'; return r; }
+    if(exc){ r.kind='غياب'; r.excused=true; r.note=exc.reason||'معفى'; return r; }
+    r.kind='غياب'; r.absent=1; return r; }
+  r.in=tin; r.out=tout; r.kind=off||hol?'عمل في يوم راحة':'حاضر';
+  if(off||hol) return r;
+  const s=hMin(e.workStart||co.workStart), f=hMin(e.workEnd||co.workEnd);
+  r.late=Math.max(0,hMin(tin)-s-(+co.graceMin||0));
+  if(!tout||(hMin(tout)-hMin(tin)<30)){ r.incomplete=true; r.out=''; if(date===today0&&hMin(new Date().toTimeString().slice(0,5))<f){ r.incomplete=false; r.note='ما زال في الدوام'; } else r.note='بصمة ناقصة'; }
+  else r.early=Math.max(0,f-hMin(tout));
+  if(lv){ const hrs=(+lv.hours||0)*60; let left=hrs; const a=Math.min(left,r.late); r.late-=a; left-=a; r.early=Math.max(0,r.early-left); r.note=(r.note?r.note+' · ':'')+'استئذان'; }
+  if(exc){ r.late=0; r.early=0; r.excused=true; r.note=(r.note?r.note+' · ':'')+(exc.reason||'معفى'); }
+  return r;
+}
+function hRange(co,e,from,to){ const out=[]; for(let d=from;d<=to;d=hAdd(d,1)) out.push(hDay(co,e,d)); return out; }
+function hSumDays(co,e,days){
+  const rt=hRates(co,e), tu=co.trialUntil||'';
+  const S={present:0,absent:0,late:0,early:0,unpaid:0,leave:0,incomplete:0,lateDays:0,amt:0,amtApplied:0,amtWarn:0,absentApplied:0};
+  days.forEach(d=>{
+    if(d.kind==='حاضر'||d.kind==='عمل في يوم راحة'){ S.present++; if(d.late>0){ S.lateDays++; } }
+    if(d.kind==='إجازة') S.leave++;
+    if(d.incomplete) S.incomplete++;
+    S.late+=d.late; S.early+=d.early; S.absent+=d.absent; S.unpaid+=d.unpaid;
+    let a=d.absent*rt.day*(+co.absentMult||1)+d.unpaid*rt.day+(d.late+d.early)*rt.min;
+    if(co.incomplete==='absent_half'&&d.incomplete) a+=rt.day/2;
+    S.amt+=a; if(tu&&d.date<=tu) S.amtWarn+=a; else S.amtApplied+=a;
+  });
+  return S;
+}
+function hLeaveBal(co,e,year){
+  const tenure=e.hireDate?hDiff(e.hireDate,year+'-12-31')/365:0, ent=tenure>=5?(+co.annual5||30):(+co.annual||21);
+  let used=0; co.leaves.filter(l=>l.empId===e.id&&l.status==='معتمدة'&&l.type==='سنوية'&&(l.from||'').slice(0,4)===String(year)).forEach(l=>{ used+=hLeaveDays(co,l); });
+  return {ent,used,left:ent-used};
+}
+function hLeaveDays(co,l){ if((HR_LEAVE_TYPES[l.type]||{}).hours) return 0; let n=0; for(let d=l.from;d<=(l.to||l.from);d=hAdd(d,1)){ if(!(co.offDays||[]).includes(hDow(d))&&!co.holidays.find(h=>h.date===d)) n++; } return n; }
+
+/* ---------- payroll ---------- */
+function hPayRow(co,e,key){
+  const rg=hCycleRange(co,key), days=hRange(co,e,rg.from,rg.to), S=hSumDays(co,e,days);
+  const fin=co.fin.filter(f=>f.empId===e.id&&f.date>=rg.from&&f.date<=rg.to);
+  const viol=co.viol.filter(v=>v.empId===e.id&&v.date>=rg.from&&v.date<=rg.to&&(+v.deductAmt>0));
+  const add=fin.filter(f=>HR_FIN_KINDS[f.kind]>0).reduce((s,f)=>s+(+f.amount||0),0);
+  const finDed=fin.filter(f=>HR_FIN_KINDS[f.kind]<0).reduce((s,f)=>s+(+f.amount||0),0);
+  const violDed=viol.reduce((s,v)=>s+(+v.deductAmt||0),0);
+  const gross=hSalTotal(e), gosi=(+e.gosiPct>0)?((+e.basic||0)+(+e.housing||0))*(+e.gosiPct)/100:0;
+  const att=Math.round(S.amtApplied*100)/100, warn=Math.round(S.amtWarn*100)/100;
+  const ded=att+finDed+violDed+gosi, net=gross+add-ded;
+  return {empId:e.id,code:e.code,name:e.name,dept:e.dept,basic:+e.basic||0,housing:+e.housing||0,transport:+e.transport||0,other:+e.other||0,gross,add,att,warn,finDed,violDed,gosi,ded,net:Math.round(net*100)/100,
+    present:S.present,absent:S.absent,late:S.late,early:S.early,unpaid:S.unpaid,leave:S.leave,incomplete:S.incomplete,iban:e.iban||''};
+}
+function hActiveEmps(co,from,to){ return co.emps.filter(e=>e.status!=='منتهي الخدمة'||(e.endDate&&e.endDate>=from)).filter(e=>!e.hireDate||e.hireDate<=to); }
+/* ---------- page / shell ---------- */
+function goToHr(){
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('active', b.dataset.tab==='hr'));
+  ['rep','home','urgent','plans','files','file','calendar','contacts','settings','activity','tasks','pay'].forEach(t=>{ const e=document.getElementById('page-'+t); if(e) e.classList.remove('active'); });
+  document.getElementById('page-hr').classList.add('active'); currentFileId=null; hrLoad().then(hrRender); hrRender();
+}
+const HR_TABS=[['dash','📊 اللوحة'],['emps','👥 الموظفون'],['att','🕘 الحضور'],['leaves','🏖 الإجازات'],['viol','📜 السجل الإداري'],['pay','💰 الرواتب'],['rep','🖨 التقارير'],['set','⚙️ الشركة والاستيراد']];
+function hrTab(t){ HR.ui.tab=t; HR.ui.empId=''; hrRender(); }
+function hrCoSel(id){ HR.cfg.cur=id; HR.ui.cycle=''; HR.ui.empId=''; hSaveCfg(); hrRender(); }
+function hrRender(){
+  const root=document.getElementById('hrRoot'); if(!root||!HR.cfg) return;
+  const co=hCo();
+  if(!co){ root.innerHTML=`<div class="hr-empty"><div style="font-size:42px">🏢</div><h2>الموارد البشرية</h2><p>قسم مستقل يدير موظفي عدة شركات: ملفات، حضور وانصراف من جهاز البصمة، إجازات، مسير رواتب، وسجل إداري.</p><button class="btn btn-filled" onclick="hrCompanyForm()">+ إضافة أول شركة</button></div>`; return; }
+  if(!HR.ui.cycle) HR.ui.cycle=hCycleOf(co,today());
+  const sel=`<select onchange="hrCoSel(this.value)">${HR.cfg.companies.map(c=>`<option value="${c.id}"${c.id===co.id?' selected':''}>${hE(c.name)}</option>`).join('')}</select>`;
+  const tabs=HR_TABS.map(([k,l])=>`<button class="hr-tab${HR.ui.tab===k?' on':''}" onclick="hrTab('${k}')">${l}</button>`).join('');
+  let body='';
+  try{ body=({dash:hrDash,emps:hrEmps,att:hrAtt,leaves:hrLeaves,viol:hrViol,pay:hrPay,rep:hrRep,set:hrSet})[HR.ui.tab](co); }catch(e){ console.error(e); body=`<div class="empty-note">تعذّر عرض هذا القسم: ${hE(e.message)}</div>`; }
+  root.innerHTML=`<div class="hr-head"><h2>👥 الموارد البشرية</h2><div class="hr-co">🏢 ${sel}<button class="btn btn-glass btn-sm" onclick="hrCompanyForm()">+ شركة</button></div></div><div class="hr-tabs">${tabs}</div><div class="hr-body">${body}</div>`;
+}
+function hrCycleBar(co){ const k=HR.ui.cycle;
+  return `<div class="hr-cyc"><button class="btn btn-glass btn-sm" onclick="hrCyc(-1)">‹</button><b>${hE(hCycleLabel(co,k))}</b><button class="btn btn-glass btn-sm" onclick="hrCyc(1)">›</button>${k!==hCycleOf(co,today())?`<button class="btn btn-glass btn-sm" onclick="HR.ui.cycle='';hrRender()">الدورة الحالية</button>`:''}</div>`; }
+function hrCyc(n){ HR.ui.cycle=hCycleAdd(HR.ui.cycle,n); hrRender(); }
+function hrCard(n,l,sub,cls){ return `<div class="hr-card ${cls||''}"><div class="hr-n">${n}</div><div class="hr-l">${l}</div>${sub?`<div class="hr-s">${sub}</div>`:''}</div>`; }
+
+/* ---------- dashboard ---------- */
+function hrAlerts(co){
+  const t=today(), out=[]; const chk=(e,date,label,days)=>{ if(!date) return; const n=hDiff(t,date); if(n<=days) out.push({n,e,label,date}); };
+  co.emps.filter(e=>e.status!=='منتهي الخدمة').forEach(e=>{ chk(e,e.idExpiry,(e.idType||'الهوية/الإقامة')+' تنتهي',60); chk(e,e.contractEnd,'العقد ينتهي',60); chk(e,e.probationEnd,'نهاية فترة التجربة',20); chk(e,e.passportExpiry,'الجواز ينتهي',90); chk(e,e.insuranceExpiry,'التأمين الطبي ينتهي',45); });
+  return out.sort((a,b)=>a.n-b.n);
+}
+function hrDash(co){
+  const t=today(), act=co.emps.filter(e=>e.status!=='منتهي الخدمة');
+  const rows=act.map(e=>({e,d:hDay(co,e,t)}));
+  const c=k=>rows.filter(r=>k.includes(r.d.kind)).length;
+  const pres=c(['حاضر','عمل في يوم راحة']), late=rows.filter(r=>r.d.late>0).length, absent=c(['غياب']), lv=c(['إجازة']), wait=c(['لم يبصم بعد']);
+  const al=hrAlerts(co);
+  const key=hCycleOf(co,t), rg=hCycleRange(co,key);
+  let warn=0,app=0; act.forEach(e=>{ const S=hSumDays(co,e,hRange(co,e,rg.from,t<rg.to?t:rg.to)); warn+=S.amtWarn; app+=S.amtApplied; });
+  const lateList=rows.filter(r=>r.d.late>0||r.d.kind==='غياب').map(r=>`<div class="hr-li"><b>${hE(r.e.name)}</b><span>${r.d.kind==='غياب'?'غياب':'دخل '+r.d.in+' — تأخر '+hE(hHM(r.d.late))}</span></div>`).join('');
+  const sync=co.lastImport?`آخر استيراد من البصمة: ${hE(co.lastImport)}`:'لم تُستورد حركات البصمة بعد';
+  return `<div class="hr-cards">${hrCard(act.length,'موظفون على رأس العمل','')}${hrCard(pres,'حاضرون اليوم','','ok')}${hrCard(late,'متأخرون اليوم','','warn')}${hrCard(absent,'غائبون اليوم','','bad')}${hrCard(lv,'في إجازة','')}${hrCard(wait,'لم يبصموا بعد','')}</div>
+  <div class="hr-cols"><div class="hr-box"><h3>⚠️ التنبيهات (${al.length})</h3>${al.length?al.map(a=>`<div class="hr-li" onclick="hrOpenEmp('${a.e.id}')"><b>${hE(a.e.name)}</b><span>${hE(a.label)} ${a.n<0?'<em class="hr-bad">منذ '+(-a.n)+' يوم</em>':'بعد '+a.n+' يوم'} (${hDate(a.date)})</span></div>`).join(''):'<div class="empty-note">لا تنبيهات قريبة.</div>'}</div>
+  <div class="hr-box"><h3>🕘 اليوم — ${hDate(t)}</h3>${lateList||'<div class="empty-note">لا متأخرين ولا غياب حتى الآن.</div>'}</div></div>
+  <div class="hr-box"><h3>💰 ${hE(hCycleLabel(co,key))}</h3><div class="hr-li"><b>خصومات الحضور المطبّقة</b><span>${hN(app,2)} ر.س</span></div><div class="hr-li"><b>خصومات تحذيرية (فترة التجربة — لا تُطبّق)</b><span>${hN(warn,2)} ر.س</span></div><div class="hr-note">${co.trialUntil?'الخصم يُطبَّق على الأيام بعد '+hDate(co.trialUntil)+'.':'لم تُحدَّد فترة تجريبية — كل الخصومات مطبّقة.'} ${hE(sync)}</div></div>`;
+}
+
+/* ---------- employees ---------- */
+function hrEmps(co){
+  const q=(HR.ui.q||'').trim(); let list=co.emps.slice().sort((a,b)=>String(a.code).localeCompare(String(b.code),'en',{numeric:true}));
+  if(q) list=list.filter(e=>[e.name,e.code,e.dept,e.position,e.idNo,e.nationality].join(' ').includes(q));
+  if(HR.ui.empId) return hrEmpView(co,co.emps.find(e=>e.id===HR.ui.empId));
+  return `<div class="filter-bar"><input type="search" placeholder="بحث بالاسم أو الرمز أو القسم…" value="${hE(q)}" oninput="HR.ui.q=this.value;hrEmpsList()" style="flex:1"><button class="btn btn-filled btn-sm" onclick="hrEmpForm()">+ موظف</button><button class="btn btn-glass btn-sm" onclick="hrBulkPaste()">📥 لصق قائمة</button></div><div id="hrEmpList">${hrEmpsTable(co,list)}</div>`;
+}
+function hrEmpsList(){ const co=hCo(), q=(HR.ui.q||'').trim(); let list=co.emps.slice().sort((a,b)=>String(a.code).localeCompare(String(b.code),'en',{numeric:true})); if(q) list=list.filter(e=>[e.name,e.code,e.dept,e.position,e.idNo,e.nationality].join(' ').includes(q)); document.getElementById('hrEmpList').innerHTML=hrEmpsTable(co,list); }
+function hrEmpsTable(co,list){
+  if(!list.length) return '<div class="empty-note">لا موظفين. أضف موظفًا أو استورد من البصمة (الإعدادات ← الاستيراد).</div>';
+  return `<div class="hr-scroll"><table class="hr-tbl"><thead><tr><th>الرمز</th><th>الاسم</th><th>القسم / المنصب</th><th>الراتب</th><th>الهوية</th><th>الحالة</th></tr></thead><tbody>${list.map(e=>{ const n=e.idExpiry?hDiff(today(),e.idExpiry):null;
+    return `<tr onclick="hrOpenEmp('${e.id}')"><td>${hE(e.code)}</td><td><b>${hE(e.name)}</b></td><td>${hE(e.dept||'—')}<br><small>${hE(e.position||'')}</small></td><td>${hSalTotal(e)?hN(hSalTotal(e)):'<small>غير محدد</small>'}</td><td>${e.idExpiry?(n<0?'<em class="hr-bad">منتهية</em>':n<=60?'<em class="hr-warn">'+n+' يوم</em>':hDate(e.idExpiry)):'<small>—</small>'}</td><td><span class="hr-pill ${e.status==='منتهي الخدمة'?'off':''}">${hE(e.status||'')}</span></td></tr>`; }).join('')}</tbody></table></div>`;
+}
+function hrOpenEmp(id){ HR.ui.tab='emps'; HR.ui.empId=id; hrRender(); window.scrollTo(0,0); }
+function hrEmpView(co,e){
+  if(!e){ HR.ui.empId=''; return hrEmps(co); }
+  const key=HR.ui.cycle, rg=hCycleRange(co,key), days=hRange(co,e,rg.from,rg.to), S=hSumDays(co,e,days), bal=hLeaveBal(co,e,+today().slice(0,4));
+  const L=(l,v)=>v?`<div class="hr-kv"><span>${l}</span><b>${hE(v)}</b></div>`:'';
+  const mine=a=>a.filter(x=>x.empId===e.id).sort((a,b)=>(b.date||b.from||'').localeCompare(a.date||a.from||''));
+  const ev=[...mine(co.leaves).map(l=>({d:l.from,i:'🏖',t:`إجازة ${l.type} — ${hDate(l.from)}${l.to&&l.to!==l.from?' إلى '+hDate(l.to):''} (${l.status})`})),...mine(co.viol).map(v=>({d:v.date,i:'📜',t:`${v.kind}: ${v.title||''}${v.deductAmt?' — خصم '+hN(v.deductAmt)+' ر.س':''}`})),...mine(co.fin).map(f=>({d:f.date,i:'💵',t:`${f.kind} ${hN(f.amount)} ر.س${f.notes?' — '+f.notes:''}`})),...mine(co.adj).map(a=>({d:a.date,i:'🛠',t:`${a.kind} — ${hDate(a.date)}${a.reason?' ('+a.reason+')':''}`}))].sort((a,b)=>(b.d||'').localeCompare(a.d||''));
+  return `<div class="filter-bar"><button class="btn btn-glass btn-sm" onclick="HR.ui.empId='';hrRender()">← الموظفون</button><button class="btn btn-filled btn-sm" onclick="hrEmpForm('${e.id}')">تعديل</button><button class="btn btn-glass btn-sm" onclick="hrLeaveForm('${e.id}')">+ إجازة</button><button class="btn btn-glass btn-sm" onclick="hrViolForm('${e.id}')">+ سجل إداري</button><button class="btn btn-glass btn-sm" onclick="hrFinForm('${e.id}')">+ حركة مالية</button><button class="btn btn-glass btn-sm" onclick="hrAdjForm('${e.id}','${today()}')">🛠 تعديل حضور</button></div>
+  <div class="hr-box"><h3>${hE(e.name)} <span class="hr-pill">${hE(e.status||'')}</span></h3><div class="hr-grid">${L('رمز البصمة',e.code)}${L('القسم',e.dept)}${L('المنصب',e.position)}${L('الجنسية',e.nationality)}${L((e.idType||'الهوية')+' / رقم',e.idNo)}${L('انتهاء الهوية',e.idExpiry&&hDate(e.idExpiry))}${L('تاريخ المباشرة',e.hireDate&&hDate(e.hireDate))}${L('انتهاء التجربة',e.probationEnd&&hDate(e.probationEnd))}${L('نوع العقد',e.contractType)}${L('انتهاء العقد',e.contractEnd&&hDate(e.contractEnd))}${L('الجوال',e.phone)}${L('البريد',e.email)}${L('الآيبان',e.iban)}${L('الراتب الأساسي',e.basic&&hN(e.basic))}${L('بدل السكن',e.housing&&hN(e.housing))}${L('بدل النقل',e.transport&&hN(e.transport))}${L('بدلات أخرى',e.other&&hN(e.other))}${L('إجمالي الراتب',hSalTotal(e)&&hN(hSalTotal(e)))}${L('الدوام الخاص',e.workStart&&(e.workStart+' – '+(e.workEnd||co.workEnd)))}${e.noPunch?L('البصمة','معفى'):''}${L('رصيد الإجازة السنوية',`${hN(bal.left)} من ${bal.ent} يوم (مستخدم ${hN(bal.used)})`)}</div>${e.notes?`<div class="hr-note">${hE(e.notes)}</div>`:''}${(e.files||[]).length?`<div class="hr-chips">${(e.files||[]).map((f,i)=>`<span class="hr-chip" onclick="hrOpenAtt('emp','${e.id}',${i})">📎 ${hE(f.name)}</span>`).join('')}</div>`:''}</div>
+  <div class="hr-box"><h3>🕘 ${hE(hCycleLabel(co,key))}</h3>${hrCycleBar(co)}<div class="hr-cards sm">${hrCard(S.present,'حضور')}${hrCard(S.absent,'غياب','', S.absent?'bad':'')}${hrCard(S.lateDays+' ('+hHM(S.late)+')','تأخر','',S.late?'warn':'')}${hrCard(hHM(S.early),'خروج مبكر')}${hrCard(S.leave,'إجازة')}${hrCard(hN(S.amtApplied,2),'خصم مطبّق (ر.س)')}${hrCard(hN(S.amtWarn,2),'خصم تحذيري (ر.س)')}</div>${hrDaysTable(co,e,days)}</div>
+  <div class="hr-box"><h3>🧾 السجل الزمني للموظف</h3>${ev.length?ev.map(x=>`<div class="hr-li"><b>${x.i} ${hDate(x.d)}</b><span>${hE(x.t)}</span></div>`).join(''):'<div class="empty-note">لا أحداث بعد.</div>'}</div>`;
+}
+function hrDaysTable(co,e,days){
+  const rows=days.filter(d=>!['قبل التعيين','بعد انتهاء الخدمة'].includes(d.kind));
+  return `<div class="hr-scroll"><table class="hr-tbl"><thead><tr><th>التاريخ</th><th>اليوم</th><th>الحالة</th><th>دخول</th><th>خروج</th><th>تأخر</th><th>مبكر</th><th>ملاحظة</th><th></th></tr></thead><tbody>${rows.map(d=>{ const cls=d.kind==='غياب'&&!d.excused?'bad':(d.late>0||d.incomplete?'warn':(d.kind==='راحة'||d.kind==='عطلة'?'dim':''));
+    return `<tr class="${cls}"><td>${hDate(d.date)}</td><td>${HR_DOW[d.dow]}</td><td>${hE(d.kind)}</td><td>${d.in||'—'}</td><td>${d.out||'—'}</td><td>${d.late?hHM(d.late):''}</td><td>${d.early?hHM(d.early):''}</td><td>${hE(d.note||'')}</td><td>${['قادم','راحة','عطلة','إجازة'].includes(d.kind)?'':`<button class="btn btn-glass btn-sm" onclick="hrAdjForm('${e.id}','${d.date}')">🛠</button>`}</td></tr>`; }).join('')}</tbody></table></div>`;
+}
+
+/* ---------- attendance ---------- */
+function hrAtt(co){
+  const rg=hCycleRange(co,HR.ui.cycle), v=HR.ui.attView;
+  const sw=`<div class="filter-bar"><button class="btn ${v==='emp'?'btn-filled':'btn-glass'} btn-sm" onclick="HR.ui.attView='emp';hrRender()">حسب الموظف (الدورة)</button><button class="btn ${v==='day'?'btn-filled':'btn-glass'} btn-sm" onclick="HR.ui.attView='day';hrRender()">حسب اليوم</button><button class="btn btn-glass btn-sm" onclick="hrImportOpen()">⬇️ استيراد من البصمة</button></div>`;
+  if(v==='day'){
+    const d=HR.ui.day||today(); const rows=co.emps.filter(e=>e.status!=='منتهي الخدمة').map(e=>({e,r:hDay(co,e,d)}));
+    return sw+`<div class="hr-cyc"><button class="btn btn-glass btn-sm" onclick="HR.ui.day=hAdd('${d}',-1);hrRender()">‹</button><input type="date" value="${d}" onchange="HR.ui.day=this.value;hrRender()"><b>${HR_DOW[hDow(d)]}</b><button class="btn btn-glass btn-sm" onclick="HR.ui.day=hAdd('${d}',1);hrRender()">›</button></div><div class="hr-scroll"><table class="hr-tbl"><thead><tr><th>الرمز</th><th>الاسم</th><th>الحالة</th><th>دخول</th><th>خروج</th><th>تأخر</th><th>كل البصمات</th></tr></thead><tbody>${rows.map(({e,r})=>`<tr class="${r.kind==='غياب'&&!r.excused?'bad':(r.late>0?'warn':'')}" onclick="hrOpenEmp('${e.id}')"><td>${hE(e.code)}</td><td>${hE(e.name)}</td><td>${hE(r.kind)}${r.note?'<br><small>'+hE(r.note)+'</small>':''}</td><td>${r.in||'—'}</td><td>${r.out||'—'}</td><td>${r.late?hHM(r.late):''}</td><td><small>${r.times.join(' · ')}</small></td></tr>`).join('')}</tbody></table></div>`;
+  }
+  const list=hActiveEmps(co,rg.from,rg.to);
+  let T={p:0,a:0,l:0,amt:0,w:0};
+  const rows=list.map(e=>{ const S=hSumDays(co,e,hRange(co,e,rg.from,rg.to)); T.p+=S.present; T.a+=S.absent; T.l+=S.late; T.amt+=S.amtApplied; T.w+=S.amtWarn;
+    return `<tr onclick="hrOpenEmp('${e.id}')"><td>${hE(e.code)}</td><td><b>${hE(e.name)}</b></td><td>${S.present}</td><td class="${S.absent?'bad':''}">${S.absent}</td><td class="${S.late?'warn':''}">${S.lateDays} <small>(${hHM(S.late)})</small></td><td>${hHM(S.early)}</td><td>${S.incomplete||''}</td><td>${S.leave||''}</td><td>${hN(S.amtApplied,2)}</td><td>${S.amtWarn?'<em class="hr-warn">'+hN(S.amtWarn,2)+'</em>':''}</td></tr>`; }).join('');
+  return sw+hrCycleBar(co)+`<div class="hr-scroll"><table class="hr-tbl"><thead><tr><th>الرمز</th><th>الاسم</th><th>حضور</th><th>غياب</th><th>تأخر</th><th>مبكر</th><th>ناقصة</th><th>إجازة</th><th>خصم مطبّق</th><th>تحذيري</th></tr></thead><tbody>${rows||'<tr><td colspan="10">لا موظفين</td></tr>'}</tbody><tfoot><tr><td colspan="2">الإجمالي</td><td>${T.p}</td><td>${T.a}</td><td>${hHM(T.l)}</td><td colspan="3"></td><td>${hN(T.amt,2)}</td><td>${hN(T.w,2)}</td></tr></tfoot></table></div><div class="hr-note">اضغط على الموظف لرؤية الأيام والتعديل. «تحذيري» = خصم يظهر فقط ولا يُطبَّق (قبل نهاية الفترة التجريبية).</div>`;
+}
+
+/* ---------- leaves ---------- */
+function hrLeaves(co){
+  const ls=co.leaves.slice().sort((a,b)=>(b.from||'').localeCompare(a.from||''));
+  const yr=+today().slice(0,4);
+  const bal=co.emps.filter(e=>e.status!=='منتهي الخدمة').map(e=>{ const b=hLeaveBal(co,e,yr); return `<tr><td>${hE(e.name)}</td><td>${b.ent}</td><td>${hN(b.used)}</td><td><b>${hN(b.left)}</b></td></tr>`; }).join('');
+  return `<div class="filter-bar"><button class="btn btn-filled btn-sm" onclick="hrLeaveForm()">+ طلب إجازة / استئذان</button></div>
+  <div class="hr-box"><h3>الطلبات</h3>${ls.length?`<div class="hr-scroll"><table class="hr-tbl"><thead><tr><th>الموظف</th><th>النوع</th><th>من</th><th>إلى</th><th>الأيام</th><th>الحالة</th><th></th></tr></thead><tbody>${ls.map(l=>{ const e=co.emps.find(x=>x.id===l.empId)||{name:'—'}; return `<tr><td>${hE(e.name)}</td><td>${hE(l.type)}${l.hours?' ('+l.hours+' س)':''}</td><td>${hDate(l.from)}</td><td>${hDate(l.to||l.from)}</td><td>${hLeaveDays(co,l)||''}</td><td><span class="hr-pill ${l.status==='معتمدة'?'':'off'}">${hE(l.status)}</span></td><td>${l.status==='معلقة'?`<button class="btn btn-green btn-sm" onclick="hrLeaveSet('${l.id}','معتمدة')">اعتماد</button> <button class="btn btn-glass btn-sm" onclick="hrLeaveSet('${l.id}','مرفوضة')">رفض</button>`:''}<button class="btn btn-glass btn-sm" onclick="hrLeaveForm('${l.empId}','${l.id}')">تعديل</button></td></tr>`; }).join('')}</tbody></table></div>`:'<div class="empty-note">لا طلبات.</div>'}</div>
+  <div class="hr-box"><h3>أرصدة الإجازة السنوية ${yr}</h3><div class="hr-scroll"><table class="hr-tbl"><thead><tr><th>الموظف</th><th>الاستحقاق</th><th>المستخدم</th><th>المتبقي</th></tr></thead><tbody>${bal}</tbody></table></div><div class="hr-note">الاستحقاق الافتراضي ${co.annual} يومًا (${co.annual5} بعد 5 سنوات خدمة) — يمكن تعديله من إعدادات الشركة، ويُحسب الاستخدام على أيام العمل فقط.</div></div>`;
+}
+
+/* ---------- violations / admin log ---------- */
+function hrViol(co){
+  const vs=co.viol.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  return `<div class="filter-bar"><button class="btn btn-filled btn-sm" onclick="hrViolForm()">+ تعهد / إنذار / مخالفة</button></div>${vs.length?`<div class="hr-scroll"><table class="hr-tbl"><thead><tr><th>التاريخ</th><th>الموظف</th><th>النوع</th><th>الموضوع</th><th>خصم</th><th></th></tr></thead><tbody>${vs.map(v=>{ const e=co.emps.find(x=>x.id===v.empId)||{name:'—'}; return `<tr><td>${hDate(v.date)}</td><td>${hE(e.name)}</td><td><span class="hr-pill">${hE(v.kind)}</span></td><td>${hE(v.title||'')}<br><small>${hE((v.notes||'').slice(0,100))}</small></td><td>${v.deductAmt?hN(v.deductAmt)+' ر.س':''}</td><td><button class="btn btn-glass btn-sm" onclick="hrViolPrint('${v.id}')">🖨 خطاب</button> <button class="btn btn-glass btn-sm" onclick="hrViolForm('${v.empId}','${v.id}')">تعديل</button></td></tr>`; }).join('')}</tbody></table></div>`:'<div class="empty-note">لا سجلات. يُسجَّل هنا: التعهدات (مثل تعهدات الحضور)، الإنذارات، المخالفات، وخصومات الجزاءات، وتُرفق المستندات الموقّعة.</div>'}`;
+}
+
+/* ---------- payroll ---------- */
+function hrPay(co){
+  const key=HR.ui.cycle, rg=hCycleRange(co,key), run=co.payruns.find(p=>p.key===key);
+  const rows=run?run.rows:hActiveEmps(co,rg.from,rg.to).map(e=>hPayRow(co,e,key));
+  const sum=f=>rows.reduce((s,r)=>s+(+r[f]||0),0);
+  const fin=co.fin.filter(f=>f.date>=rg.from&&f.date<=rg.to).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  return `${hrCycleBar(co)}<div class="filter-bar">${run?`<span class="hr-pill">🔒 معتمد ${hDate(run.lockedAt.slice(0,10))}</span><button class="btn btn-glass btn-sm" onclick="hrPayUnlock('${key}')">فك الاعتماد</button>`:`<button class="btn btn-filled btn-sm" onclick="hrPayLock('${key}')">🔒 اعتماد المسير</button>`}<button class="btn btn-glass btn-sm" onclick="hrPayPrint('${key}')">🖨 طباعة المسير</button><button class="btn btn-glass btn-sm" onclick="hrPayCsv('${key}')">⬇ CSV</button><button class="btn btn-glass btn-sm" onclick="hrFinForm()">+ حركة مالية</button></div>
+  <div class="hr-scroll"><table class="hr-tbl"><thead><tr><th>الموظف</th><th>الإجمالي</th><th>إضافات</th><th>خصم حضور</th><th>خصم جزاءات</th><th>سلف/أخرى</th><th>تأمينات</th><th>الصافي</th><th>تحذيري</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${hE(r.name)}</b><br><small>حضور ${r.present} · غياب ${r.absent} · تأخر ${hHM(r.late)}</small></td><td>${hN(r.gross,2)}</td><td>${r.add?hN(r.add,2):''}</td><td>${r.att?hN(r.att,2):''}</td><td>${r.violDed?hN(r.violDed,2):''}</td><td>${r.finDed?hN(r.finDed,2):''}</td><td>${r.gosi?hN(r.gosi,2):''}</td><td><b>${hN(r.net,2)}</b></td><td>${r.warn?'<em class="hr-warn">'+hN(r.warn,2)+'</em>':''}</td><td><button class="btn btn-glass btn-sm" onclick="hrSlipPrint('${key}','${r.empId}')">🧾</button></td></tr>`).join('')||'<tr><td colspan="10">لا موظفين</td></tr>'}</tbody><tfoot><tr><td>الإجمالي (${rows.length})</td><td>${hN(sum('gross'),2)}</td><td>${hN(sum('add'),2)}</td><td>${hN(sum('att'),2)}</td><td>${hN(sum('violDed'),2)}</td><td>${hN(sum('finDed'),2)}</td><td>${hN(sum('gosi'),2)}</td><td>${hN(sum('net'),2)}</td><td>${hN(sum('warn'),2)}</td><td></td></tr></tfoot></table></div>
+  <div class="hr-note">${co.trialUntil?`الأيام حتى ${hDate(co.trialUntil)} فترة تجريبية: خصمها يظهر «تحذيريًا» ولا يدخل في الصافي. `:''}المسير المعتمد يُحفظ كنسخة ثابتة ولا يتغير بتعديل الحضور لاحقًا.</div>
+  <div class="hr-box"><h3>الحركات المالية في الدورة</h3>${fin.length?fin.map(f=>{ const e=co.emps.find(x=>x.id===f.empId)||{name:'—'}; return `<div class="hr-li" onclick="hrFinForm('${f.empId}','${f.id}')"><b>${hE(e.name)} — ${hE(f.kind)}</b><span>${HR_FIN_KINDS[f.kind]>0?'+':'−'}${hN(f.amount,2)} ر.س ${hDate(f.date)}</span></div>`; }).join(''):'<div class="empty-note">لا حركات (سلف، مكافآت، بدلات، خصومات أخرى).</div>'}</div>`;
+}
+
+/* ---------- reports ---------- */
+function hrRep(co){
+  const key=HR.ui.cycle;
+  const btn=(l,fn,d)=>`<div class="hr-rep"><div><b>${l}</b><small>${d}</small></div><button class="btn btn-filled btn-sm" onclick="${fn}">🖨 طباعة / PDF</button></div>`;
+  return hrCycleBar(co)+`<div class="hr-box"><h3>تقارير الدورة</h3>${btn('كشف الحضور والانصراف (ملخص)',`hrAttPrint('${key}',false)`,'جدول لكل موظف: حضور، غياب، تأخر، خروج مبكر، خصم')}${btn('كشف الحضور التفصيلي (يوم بيوم)',`hrAttPrint('${key}',true)`,'صفحة لكل موظف بكل أيام الدورة وأوقات الدخول والخروج')}${btn('مسير الرواتب',`hrPayPrint('${key}')`,'الإجمالي والخصومات والصافي لكل موظف')}${btn('تقرير الانضباط للإدارة',`hrDisciplinePrint('${key}')`,'أكثر المتأخرين والغائبين وأيام التأخر')}${btn('كشف الموظفين والوثائق',`hrEmpsPrint()`,'بيانات الموظفين وتواريخ انتهاء الهويات والعقود')}</div>
+  <div class="hr-box"><h3>✨ بالذكاء الاصطناعي</h3><div class="filter-bar"><button class="btn btn-glass btn-sm" onclick="hrAiDiscipline()">تحليل الانضباط في الدورة</button><button class="btn btn-glass btn-sm" onclick="hrAiPolicy()">اقتراح سياسة حضور وخصم</button></div></div>`;
+}
+
+/* ---------- settings / import ---------- */
+function hrSet(co){
+  return `<div class="hr-box"><h3>🏢 ${hE(co.name)}</h3><div class="hr-grid"><div class="hr-kv"><span>الدوام</span><b>${co.workStart} – ${co.workEnd} (استراحة ${co.breakMin} د)</b></div><div class="hr-kv"><span>أيام الراحة</span><b>${(co.offDays||[]).map(d=>HR_DOW[d]).join('، ')||'—'}</b></div><div class="hr-kv"><span>دورة الرواتب</span><b>من يوم ${co.cycleDay}</b></div><div class="hr-kv"><span>سماحية التأخير</span><b>${co.graceMin} د</b></div><div class="hr-kv"><span>أساس الخصم</span><b>${({total:'إجمالي الراتب',basic:'الأساسي فقط',basic_housing:'الأساسي + السكن'})[co.deductBase]}</b></div><div class="hr-kv"><span>فترة تجريبية حتى</span><b>${co.trialUntil?hDate(co.trialUntil):'لا يوجد'}</b></div></div><div class="filter-bar" style="margin-top:10px"><button class="btn btn-filled btn-sm" onclick="hrCompanyForm('${co.id}')">تعديل إعدادات الشركة</button><button class="btn btn-glass btn-sm" onclick="hrHolidayForm()">+ عطلة رسمية</button><button class="btn btn-glass btn-sm" onclick="hrHolidaysFixed()">الأعياد الثابتة (التأسيس + الوطني)</button></div>${co.holidays.length?`<div class="hr-chips">${co.holidays.sort((a,b)=>a.date.localeCompare(b.date)).map(h=>`<span class="hr-chip" onclick="hrHolidayDel('${h.id}')" title="اضغط للحذف">${hDate(h.date)} · ${hE(h.name)} ✕</span>`).join('')}</div>`:''}</div>
+  <div class="hr-box"><h3>🖐 ربط جهاز البصمة (BioTime)</h3><p class="hr-note" style="margin-top:0">${co.lastImport?'آخر استيراد: '+hE(co.lastImport)+' — ':''}الحركات: ${Object.values(co.punches).reduce((s,o)=>s+Object.values(o).reduce((a,b)=>a+b.length,0),0)}</p><div class="filter-bar"><button class="btn btn-filled btn-sm" onclick="hrImportOpen()">⬇️ استيراد الحركات والموظفين</button><button class="btn btn-glass btn-sm" onclick="hrSnippetHelp()">📋 أداة السحب من BioTime</button></div></div>
+  <div class="hr-box"><h3>⚠️ إدارة البيانات</h3><div class="filter-bar"><button class="btn btn-glass btn-sm" onclick="hrBackup()">⬇ نسخة احتياطية (JSON)</button><button class="btn btn-glass btn-sm" onclick="document.getElementById('hrRestore').click()">⬆ استعادة</button><input type="file" id="hrRestore" accept=".json" hidden onchange="hrRestore(this.files[0]);this.value=''"><button class="btn btn-danger btn-sm" onclick="hrCompanyDelete('${co.id}')">حذف الشركة وكل بياناتها</button></div></div>`;
+}
+/* ---------- forms ---------- */
+const hSel=a=>a.map(x=>Array.isArray(x)?x:[x,x]);
+function hrCompanyForm(id){
+  const first=!HR.cfg.companies.length, ex=id?HR.data[id]:null;
+  const v=ex?Object.assign({},ex,{offDays:(ex.offDays||[]).join(',')}):Object.assign(hNewCompany({id:'',name:first?'شركة أوشن العالمية':''}),{offDays:'5',trialUntil:first?'2026-11-30':''});
+  plnForm({title:ex?'إعدادات الشركة':'شركة جديدة',values:v,wide:true,fields:[
+    {k:'name',label:'اسم الشركة',req:true,full:true},{k:'cr',label:'السجل التجاري / الرقم الموحد'},
+    {k:'workStart',label:'بداية الدوام (HH:MM)',ph:'08:00'},{k:'workEnd',label:'نهاية الدوام (HH:MM)',ph:'17:00'},
+    {k:'breakMin',label:'الاستراحة غير المدفوعة (دقيقة)',type:'number'},{k:'offDays',label:'أيام الراحة',type:'select',opts:hSel([['5','الجمعة'],['5,6','الجمعة والسبت'],['6,0','السبت والأحد'],['5,0','الجمعة والأحد'],['','لا يوجد']])},
+    {k:'graceMin',label:'سماحية التأخير (دقيقة)',type:'number'},{k:'cycleDay',label:'بداية دورة الرواتب (يوم)',type:'number'},
+    {k:'deductBase',label:'أساس احتساب الخصم',type:'select',opts:hSel([['total','إجمالي الراتب'],['basic','الراتب الأساسي فقط'],['basic_housing','الأساسي + السكن']])},
+    {k:'divisor',label:'قسمة الراتب على (يوم)',type:'number'},{k:'absentMult',label:'مضاعف خصم الغياب (1 = يوم)',type:'number'},
+    {k:'trialUntil',label:'فترة تجريبية حتى (الخصم تحذيري حتى هذا التاريخ)',type:'date',full:true},
+    {k:'incomplete',label:'البصمة الناقصة (دخول بلا خروج)',type:'select',opts:hSel([['flag','تنبيه فقط بدون خصم'],['absent_half','خصم نصف يوم'] ])},
+    {k:'annual',label:'الإجازة السنوية (يوم)',type:'number'},{k:'annual5',label:'بعد 5 سنوات (يوم)',type:'number'}],
+    saveLabel:'حفظ',onSave:o=>{
+      const num=(x,d)=>(x===''||x==null||isNaN(+x))?d:+x;
+      const t=s=>/^\d{1,2}:\d{2}$/.test(s)?s.padStart(5,'0'):null;
+      if(!t(o.workStart)||!t(o.workEnd)){ _showToast('وقت الدوام بصيغة HH:MM','error'); return; }
+      const d=ex||hNewCompany({id:uid(),name:o.name});
+      Object.assign(d,{name:o.name,cr:o.cr,workStart:t(o.workStart),workEnd:t(o.workEnd),breakMin:num(o.breakMin,60),offDays:String(o.offDays).split(',').filter(x=>x!=='').map(Number),graceMin:num(o.graceMin,0),cycleDay:Math.min(28,Math.max(1,num(o.cycleDay,27))),deductBase:o.deductBase,divisor:num(o.divisor,30)||30,absentMult:num(o.absentMult,1),trialUntil:o.trialUntil,incomplete:o.incomplete,annual:num(o.annual,21),annual5:num(o.annual5,30)});
+      if(!ex){ HR.data[d.id]=d; HR.cfg.companies.push({id:d.id,name:d.name}); HR.cfg.cur=d.id; HR.ui.cycle=''; } else { const c=HR.cfg.companies.find(x=>x.id===d.id); if(c) c.name=d.name; }
+      hSave(d.id); hSaveCfg(); hrRender(); _showToast('تم الحفظ','success');
+    }});
+}
+function hrCompanyDelete(id){
+  _showConfirm('حذف الشركة وكل موظفيها وحضورها وسجلاتها نهائيًا؟ لا يمكن التراجع.',{destructive:true,confirmLabel:'حذف نهائي'}).then(async ok=>{ if(!ok) return;
+    HR.cfg.companies=HR.cfg.companies.filter(c=>c.id!==id); delete HR.data[id]; try{ localStorage.removeItem('maham_hr_'+id); }catch(e){}
+    if(HR.cfg.cur===id) HR.cfg.cur=(HR.cfg.companies[0]||{}).id||''; hSaveCfg(); hrRender();
+    if(typeof fbUser!=='undefined'&&fbUser&&fbDb){ const n=HR._n['hr_'+id]||3; for(let i=0;i<n;i++) fbDb.collection(HR_COL).doc(`${fbUser.uid}_hr_${id}_${i}`).delete().catch(()=>{}); } });
+}
+function hrEmpForm(id){
+  const co=hCo(), ex=id?co.emps.find(e=>e.id===id):null, v=ex?Object.assign({},ex,{noPunch:ex.noPunch?'1':''}):{status:'على رأس العمل',idType:'إقامة',contractType:'غير محدد المدة'};
+  plnForm({title:ex?'تعديل موظف':'موظف جديد',values:v,wide:true,fields:[
+    {k:'code',label:'رمز الموظف في البصمة',req:true},{k:'name',label:'الاسم',req:true},{k:'dept',label:'القسم'},{k:'position',label:'المنصب'},{k:'nationality',label:'الجنسية'},
+    {k:'status',label:'الحالة',type:'select',opts:hSel(HR_EMP_STATUS)},{k:'idType',label:'نوع الوثيقة',type:'select',opts:hSel(['هوية وطنية','إقامة','جواز سفر'])},{k:'idNo',label:'رقم الوثيقة'},{k:'idExpiry',label:'انتهاء الوثيقة',type:'date'},
+    {k:'passportExpiry',label:'انتهاء الجواز',type:'date'},{k:'insuranceExpiry',label:'انتهاء التأمين الطبي',type:'date'},
+    {k:'hireDate',label:'تاريخ المباشرة',type:'date'},{k:'probationEnd',label:'انتهاء فترة التجربة',type:'date'},{k:'contractType',label:'نوع العقد',type:'select',opts:hSel(['غير محدد المدة','محدد المدة','تجربة','عقد مؤقت'])},{k:'contractEnd',label:'انتهاء العقد',type:'date'},{k:'endDate',label:'تاريخ انتهاء الخدمة',type:'date'},
+    {k:'basic',label:'الراتب الأساسي',type:'number'},{k:'housing',label:'بدل السكن',type:'number'},{k:'transport',label:'بدل النقل',type:'number'},{k:'other',label:'بدلات أخرى',type:'number'},{k:'gosiPct',label:'خصم التأمينات % (من الأساسي+السكن)',type:'number'},{k:'iban',label:'الآيبان'},
+    {k:'phone',label:'الجوال'},{k:'email',label:'البريد'},{k:'workStart',label:'دوام خاص: البداية (اختياري)',ph:'08:00'},{k:'workEnd',label:'دوام خاص: النهاية',ph:'17:00'},{k:'noPunch',label:'البصمة',type:'select',opts:hSel([['','مطلوبة'],['1','معفى من البصمة']])},
+    {k:'notes',label:'ملاحظات',type:'textarea',full:true},{k:'files',label:'المستندات (عقد، هوية، تعهد…)',type:'files'}],
+    onSave:o=>{ if(co.emps.some(e=>e.code===o.code&&e.id!==(ex&&ex.id))){ _showToast('رمز الموظف مستخدم','error'); return; }
+      const d=Object.assign(ex||{id:uid()},o,{noPunch:o.noPunch==='1'}); ['basic','housing','transport','other','gosiPct'].forEach(k=>{ if(d[k]==='') d[k]=0; });
+      if(!ex) co.emps.push(d); hSave(); HR.ui.empId=d.id; HR.ui.tab='emps'; hrRender(); _showToast('تم الحفظ','success'); },
+    onDelete:ex?()=>_showConfirm('حذف الموظف وكل سجلاته؟',{destructive:true,confirmLabel:'حذف'}).then(ok=>{ if(!ok) return; ['leaves','viol','adj','fin'].forEach(k=>co[k]=co[k].filter(x=>x.empId!==ex.id)); co.emps=co.emps.filter(e=>e.id!==ex.id); hSave(); HR.ui.empId=''; hrRender(); }):null});
+}
+function hrEmpSel(sel){ return hCo().emps.filter(e=>e.status!=='منتهي الخدمة'||e.id===sel).map(e=>[e.id,e.code+' — '+e.name]); }
+function hrLeaveForm(empId,id){
+  const co=hCo(), ex=id?co.leaves.find(l=>l.id===id):null, v=ex||{empId:empId||'',type:'سنوية',from:today(),to:today(),status:'معتمدة'};
+  plnForm({title:ex?'تعديل إجازة':'إجازة / استئذان',values:v,fields:[{k:'empId',label:'الموظف',type:'select',opts:hrEmpSel(v.empId),req:true,full:true},{k:'type',label:'النوع',type:'select',opts:hSel(Object.keys(HR_LEAVE_TYPES))},{k:'status',label:'الحالة',type:'select',opts:hSel(['معتمدة','معلقة','مرفوضة'])},{k:'from',label:'من',type:'date',req:true},{k:'to',label:'إلى',type:'date'},{k:'hours',label:'عدد الساعات (للاستئذان)',type:'number'},{k:'notes',label:'ملاحظات',type:'textarea',full:true}],
+    onSave:o=>{ if(o.to&&o.to<o.from){ _showToast('تاريخ النهاية قبل البداية','error'); return; } const d=Object.assign(ex||{id:uid()},o); if(!ex) co.leaves.push(d); hSave(); hrRender(); _showToast('تم الحفظ','success'); },
+    onDelete:ex?()=>{ co.leaves=co.leaves.filter(l=>l.id!==ex.id); hSave(); hrRender(); }:null});
+}
+function hrLeaveSet(id,st){ const l=hCo().leaves.find(x=>x.id===id); if(l){ l.status=st; hSave(); hrRender(); } }
+function hrViolForm(empId,id){
+  const co=hCo(), ex=id?co.viol.find(l=>l.id===id):null, v=ex||{empId:empId||'',date:today(),kind:'تعهد'};
+  plnForm({title:ex?'تعديل سجل':'سجل إداري',values:v,wide:true,fields:[{k:'empId',label:'الموظف',type:'select',opts:hrEmpSel(v.empId),req:true,full:true},{k:'kind',label:'النوع',type:'select',opts:hSel(HR_VIOL_KINDS)},{k:'date',label:'التاريخ',type:'date',req:true},{k:'title',label:'الموضوع',req:true,full:true,mic:true},{k:'notes',label:'التفاصيل',type:'textarea',full:true,mic:true},{k:'deductAmt',label:'مبلغ الخصم (ر.س) — اختياري',type:'number'},{k:'files',label:'المستندات (التعهد الموقّع…)',type:'files'}],
+    onSave:o=>{ const d=Object.assign(ex||{id:uid()},o); if(!ex) co.viol.push(d); hSave(); hrRender(); _showToast('تم الحفظ','success'); },
+    onDelete:ex?()=>{ co.viol=co.viol.filter(l=>l.id!==ex.id); hSave(); hrRender(); }:null});
+}
+function hrFinForm(empId,id){
+  const co=hCo(), ex=id?co.fin.find(l=>l.id===id):null, v=ex||{empId:empId||'',date:today(),kind:'سلفة'};
+  plnForm({title:ex?'تعديل حركة':'حركة مالية',values:v,fields:[{k:'empId',label:'الموظف',type:'select',opts:hrEmpSel(v.empId),req:true,full:true},{k:'kind',label:'النوع',type:'select',opts:hSel(Object.keys(HR_FIN_KINDS))},{k:'date',label:'التاريخ (يحدد دورة الراتب)',type:'date',req:true},{k:'amount',label:'المبلغ (ر.س)',type:'number',req:true},{k:'notes',label:'ملاحظات',type:'textarea',full:true}],
+    onSave:o=>{ const d=Object.assign(ex||{id:uid()},o); if(!ex) co.fin.push(d); hSave(); hrRender(); _showToast('تم الحفظ','success'); },
+    onDelete:ex?()=>{ co.fin=co.fin.filter(l=>l.id!==ex.id); hSave(); hrRender(); }:null});
+}
+function hrAdjForm(empId,date){
+  const co=hCo(), cur=co.adj.filter(a=>a.empId===empId&&a.date===date), man=cur.find(a=>a.kind==='حضور يدوي'), exc=cur.find(a=>a.kind==='إعفاء');
+  const e=co.emps.find(x=>x.id===empId); const d0=hDay(co,e,date);
+  plnForm({title:`تعديل حضور — ${e.name} — ${hDate(date)}`,values:{kind:exc?'إعفاء':(man?'حضور يدوي':'إعفاء'),in:(man&&man.in)||d0.in,out:(man&&man.out)||d0.out,reason:(exc&&exc.reason)||(man&&man.reason)||''},fields:[
+    {k:'kind',label:'الإجراء',type:'select',opts:hSel([['إعفاء','إعفاء من الخصم (تأخر/غياب/خروج مبكر)'],['حضور يدوي','تسجيل/تصحيح وقت الدخول والخروج']])},{k:'in',label:'وقت الدخول (HH:MM)',ph:'08:00'},{k:'out',label:'وقت الخروج (HH:MM)',ph:'17:00'},{k:'reason',label:'السبب',full:true,mic:true}],
+    onSave:o=>{ co.adj=co.adj.filter(a=>!(a.empId===empId&&a.date===date)); co.adj.push({id:uid(),empId,date,kind:o.kind,in:o.kind==='حضور يدوي'?o.in:'',out:o.kind==='حضور يدوي'?o.out:'',reason:o.reason}); hSave(); hrRender(); _showToast('تم الحفظ','success'); },
+    onDelete:cur.length?()=>{ co.adj=co.adj.filter(a=>!(a.empId===empId&&a.date===date)); hSave(); hrRender(); }:null,saveLabel:'حفظ'});
+}
+function hrHolidayForm(){ const co=hCo(); plnForm({title:'عطلة رسمية',values:{date:today()},fields:[{k:'date',label:'التاريخ',type:'date',req:true},{k:'name',label:'الاسم',req:true,ph:'عيد الفطر'},{k:'to',label:'إلى تاريخ (لعدة أيام، اختياري)',type:'date'}],onSave:o=>{ const to=o.to&&o.to>=o.date?o.to:o.date; for(let d=o.date;d<=to;d=hAdd(d,1)) if(!co.holidays.find(h=>h.date===d)) co.holidays.push({id:uid(),date:d,name:o.name}); hSave(); hrRender(); }}); }
+function hrHolidayDel(id){ const co=hCo(); co.holidays=co.holidays.filter(h=>h.id!==id); hSave(); hrRender(); }
+function hrHolidaysFixed(){ const co=hCo(), y=+today().slice(0,4); [[y+'-02-22','يوم التأسيس'],[y+'-09-23','اليوم الوطني']].forEach(([d,n])=>{ if(!co.holidays.find(h=>h.date===d)) co.holidays.push({id:uid(),date:d,name:n}); }); hSave(); hrRender(); _showToast('أُضيف يوم التأسيس واليوم الوطني — أضف الأعياد (الفطر/الأضحى) يدويًا لأن تواريخها تتغير','success',6000); }
+function hrOpenAtt(kind,rid,i){ const co=hCo(); const o=(kind==='emp'?co.emps:co.viol).find(x=>x.id===rid); if(o&&o.files&&o.files[i]&&typeof attOpen==='function') attOpen(o.files[i]); }
+function hrBulkPaste(){
+  plnForm({title:'لصق قائمة موظفين',noSave:false,saveLabel:'إضافة',values:{},fields:[{k:'txt',label:'سطر لكل موظف: الرمز، الاسم، القسم، الراتب الأساسي (مفصولة بفاصلة أو Tab)',type:'textarea',rows:8,full:true}],onSave:o=>{ const co=hCo(); let n=0;
+    String(o.txt||'').split(/\n/).forEach(line=>{ const p=line.split(/[,\t;،]/).map(s=>s.trim()); if(p.length<2||!p[0]||!p[1]) return; if(co.emps.some(e=>e.code===p[0])) return; co.emps.push({id:uid(),code:p[0],name:p[1],dept:p[2]||'',basic:+p[3]||0,housing:0,transport:0,other:0,status:'على رأس العمل'}); n++; });
+    hSave(); hrRender(); _showToast(n?`أُضيف ${n} موظف`:'لا موظفين جدد','success'); }});
+}
+
+/* ---------- BioTime import ---------- */
+const HR_SNIPPET=`(async()=>{const all=async u=>{let o=[];while(u){const j=await(await fetch(u,{credentials:'include',headers:{Accept:'application/json'}})).json();o=o.concat(j.data||[]);u=j.next?j.next.replace(/^https?:\\/\\/[^/]+/,''):null}return o};const pk=(o,ks)=>{const r={};ks.forEach(k=>r[k]=o[k]);return r};const E=(await all('/personnel/api/employees/?page_size=500')).map(e=>pk(e,['emp_code','full_name','first_name','last_name','department','position','hire_date','mobile','contact_tel','email','national']));const T=(await all('/iclock/api/transactions/?page_size=2000')).map(t=>pk(t,['emp_code','punch_time']));const b=new Blob([JSON.stringify({source:'biotime',exported:new Date().toISOString(),employees:E,transactions:T})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='biotime-export.json';document.body.appendChild(a);a.click();})()`;
+function hrSnippetHelp(){
+  plnForm({title:'سحب البيانات من BioTime',noSave:true,wide:true,bodyHtml:`<p style="line-height:1.9;margin:0 0 8px">البرنامج يعمل على الإنترنت بينما BioTime على شبكة الشركة (<code>127.0.0.1:8080</code>)، فلا يتصل به مباشرة. الحل بدون أي كلمة مرور: تسحب البيانات من صفحة BioTime وأنت مسجّل دخولك ثم تستوردها هنا.</p><ol style="margin:0 0 10px;padding-right:20px;line-height:1.9"><li>افتح BioTime وسجّل الدخول.</li><li>اضغط <b>F12</b> ← تبويب <b>Console</b> ← الصق الكود التالي ← Enter.</li><li>سيُنزَّل ملف <b>biotime-export.json</b> (موظفون + كل الحركات).</li><li>ارجع هنا واضغط «استيراد» واختر الملف.</li></ol><textarea id="hrSnTx" rows="5" readonly style="width:100%;direction:ltr;font-family:monospace;font-size:11px">${hE(HR_SNIPPET)}</textarea><div style="margin-top:8px"><button class="btn btn-filled" onclick="axCopy(HR_SNIPPET)">📋 نسخ الكود</button> <button class="btn btn-glass" onclick="hrImportOpen()">⬇️ استيراد الملف</button></div><p class="hr-note">الكود يقرأ فقط ولا يُرسل أي شيء لأي جهة، ولا يسحب كلمات المرور أو بيانات البصمة أو أرقام الهوية.</p>`});
+}
+function hrImportOpen(){
+  plnForm({title:'استيراد من البصمة',noSave:true,wide:true,bodyHtml:`<p style="margin:0 0 8px;line-height:1.8">اختر ملف <b>biotime-export.json</b> (من أداة السحب) أو ملف CSV مُصدَّر من BioTime (عمودان على الأقل: رمز الموظف + تاريخ ووقت البصمة).</p><input type="file" id="hrImpFile" accept=".json,.csv,.txt"><label style="display:flex;gap:6px;align-items:center;margin:10px 0"><input type="checkbox" id="hrImpNew" checked> إضافة الموظفين غير الموجودين تلقائيًا</label><div class="filter-bar"><button class="btn btn-filled" onclick="hrImportRun()">استيراد</button><button class="btn btn-glass" onclick="hrSnippetHelp()">كيف أسحب الملف؟</button></div><div id="hrImpOut" class="hr-note"></div>`});
+}
+function hrParseCsv(txt){
+  const lines=txt.replace(/^﻿/,'').split(/\r?\n/).filter(l=>l.trim()); if(lines.length<2) return [];
+  const dl=[',',';','\t'].map(d=>[d,lines[0].split(d).length]).sort((a,b)=>b[1]-a[1])[0][0];
+  const cells=l=>l.split(dl).map(s=>s.replace(/^"|"$/g,'').trim()); const h=cells(lines[0]);
+  const find=re=>h.findIndex(x=>re.test(x));
+  let ic=find(/emp.?code|employee.?id|رقم الموظف|رمز|الرقم الوظيفي|^id$|^no\.?$/i); if(ic<0) ic=0;
+  let it=find(/punch.?time|date.?time|time|الوقت|التاريخ والوقت|تاريخ ووقت|بصمة/i), id_=find(/^date$|التاريخ$/i);
+  const out=[]; lines.slice(1).forEach(l=>{ const c=cells(l); let ts=it>=0?c[it]:''; if(id_>=0&&it>=0&&id_!==it&&!/\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4}/.test(ts||'')) ts=(c[id_]||'')+' '+ts; if(it<0&&id_>=0) ts=c[id_]; out.push({emp_code:c[ic],punch_time:ts}); });
+  return out;
+}
+function hrNormTs(s){ s=String(s||'').trim(); let m=/^(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})/.exec(s); if(m) return [m[1]+'-'+m[2]+'-'+m[3],m[4].padStart(2,'0')+':'+m[5]];
+  m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})[ T,]+(\d{1,2}):(\d{2})\s*(AM|PM|ص|م)?/i.exec(s); if(m){ let h=+m[4]; const ap=(m[6]||'').toUpperCase(); if((ap==='PM'||ap==='م')&&h<12) h+=12; if((ap==='AM'||ap==='ص')&&h===12) h=0; return [m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'),String(h).padStart(2,'0')+':'+m[5]]; } return null; }
+function hrImportData(co,obj,addNew){
+  const res={emps:0,tx:0,newTx:0,skipped:0,from:'',to:''};
+  const nm=x=>x==null?'':(typeof x==='object'?(Array.isArray(x)?nm(x[0]):(x.dept_name||x.position_name||x.name||x.national_name||'')):String(x));
+  if(addNew) (obj.employees||[]).forEach(b=>{ const code=String(b.emp_code==null?'':b.emp_code).trim(); if(!code) return; const name=((b.full_name||[b.first_name,b.last_name].filter(Boolean).join(' '))||'').trim()||('موظف '+code);
+    const ex=co.emps.find(e=>e.code===code);
+    if(ex){ if(!ex.dept) ex.dept=nm(b.department); if(!ex.position) ex.position=nm(b.position); if(!ex.hireDate&&b.hire_date) ex.hireDate=b.hire_date; return; }
+    co.emps.push({id:uid(),code,name,dept:nm(b.department),position:nm(b.position),hireDate:b.hire_date||'',phone:b.mobile||b.contact_tel||'',email:b.email||'',nationality:nm(b.national),basic:0,housing:0,transport:0,other:0,status:'على رأس العمل'}); res.emps++; });
+  (obj.transactions||[]).forEach(t=>{ const code=String(t.emp_code==null?'':t.emp_code).trim(); const p=hrNormTs(t.punch_time); if(!code||!p){ res.skipped++; return; } res.tx++;
+    if(!co.emps.some(e=>e.code===code)){ if(!addNew){ res.skipped++; return; } co.emps.push({id:uid(),code,name:(t.first_name||'موظف '+code),basic:0,housing:0,transport:0,other:0,status:'على رأس العمل'}); res.emps++; }
+    const m=co.punches[code]||(co.punches[code]={}), a=m[p[0]]||(m[p[0]]=[]); if(!a.includes(p[1])){ a.push(p[1]); a.sort(); res.newTx++; }
+    if(!res.from||p[0]<res.from) res.from=p[0]; if(!res.to||p[0]>res.to) res.to=p[0]; });
+  co.lastImport=new Date().toLocaleString('en-GB',{hour12:false}); return res;
+}
+async function hrImportRun(){
+  const f=(document.getElementById('hrImpFile')||{}).files; const out=document.getElementById('hrImpOut'); if(!f||!f[0]){ out.textContent='اختر ملفًا أولًا.'; return; }
+  let txt=await f[0].text(), obj;
+  try{ const j=JSON.parse(txt); obj=Array.isArray(j)?{transactions:j}:j; }catch(e){ obj={transactions:hrParseCsv(txt)}; }
+  if(!obj.transactions||!obj.transactions.length){ out.textContent='لم أجد حركات في الملف. تأكد من الصيغة.'; return; }
+  const co=hCo(), r=hrImportData(co,obj,document.getElementById('hrImpNew').checked); hSave();
+  out.innerHTML=`✅ تم: حركات جديدة <b>${r.newTx}</b> من ${r.tx} (${r.from?hDate(r.from)+' ← '+hDate(r.to):''})، موظفون جدد <b>${r.emps}</b>${r.skipped?`، متجاهَل ${r.skipped}`:''}.`;
+  hrRender(); setTimeout(()=>{ const o=document.getElementById('hrImpOut'); if(o) o.innerHTML=out.innerHTML; },0);
+}
+function hrBackup(){ const co=hCo(); rpDownload(`hr-backup-${today()}.json`,JSON.stringify(co),'application/json'); }
+function hrRestore(f){ if(!f) return; f.text().then(t=>{ let d; try{ d=JSON.parse(t); }catch(e){ _showToast('ملف غير صالح','error'); return; } if(!d||!d.id||!Array.isArray(d.emps)){ _showToast('ليس ملف شركة صالحًا','error'); return; }
+  _showConfirm(`استعادة «${d.name}»؟ ${HR.data[d.id]?'ستُستبدل بياناتها الحالية.':''}`,{confirmLabel:'استعادة'}).then(ok=>{ if(!ok) return; HR.data[d.id]=d; if(!HR.cfg.companies.find(c=>c.id===d.id)) HR.cfg.companies.push({id:d.id,name:d.name}); HR.cfg.cur=d.id; hSave(d.id); hSaveCfg(); hrRender(); _showToast('تمت الاستعادة','success'); }); }); }
+function hrViolLetterText(co,v,e){
+  const d=hDate(v.date), nm=hE(e.name), ws=`${co.workStart} إلى ${co.workEnd}`;
+  const t={'تعهد':`أنا الموقّع أدناه <b>${nm}</b> (رمز البصمة ${hE(e.code)})، الموظف لدى <b>${hE(co.name)}</b>، أتعهد بالالتزام بمواعيد الدوام الرسمي (${ws}) وبتسجيل الحضور والانصراف بالبصمة يوميًا، وأقرّ بعلمي بأن التأخر أو الغياب أو الخروج المبكر دون عذر مقبول يترتب عليه الخصم من الأجر وفق لائحة تنظيم العمل المعتمدة لدى الشركة ونظام العمل، وأن عدم التزامي يعرّضني للإجراءات النظامية.${v.title?'<br><br>الموضوع: '+hE(v.title):''}`,
+    'إنذار':`إلى السيد/ة <b>${nm}</b> — بتاريخ ${d}<br><br>نلفت عنايتكم إلى ${hE(v.title||'مخالفة الالتزام بأنظمة الشركة')}، ${hE(v.notes||'')}<br><br>وعليه يُوجَّه إليكم هذا الإنذار، مع التنبيه بأن تكرار ذلك سيعرّضكم للإجراءات النظامية المقررة وفق لائحة تنظيم العمل.`,
+    'مخالفة':`إلى السيد/ة <b>${nm}</b> — بتاريخ ${d}<br><br>تقرر إثبات مخالفة بحقكم: ${hE(v.title||'')}. ${hE(v.notes||'')}${v.deductAmt?'<br><br>وتقرر خصم مبلغ '+hN(v.deductAmt)+' ريال وفق اللائحة.':''}<br><br>ولكم حق التظلم وفق الإجراءات المعتمدة.`}[v.kind]||`إلى السيد/ة <b>${nm}</b> — بتاريخ ${d}<br><br>${hE(v.title||'')}<br>${hE(v.notes||'')}`;
+  return t;
+}
+function hrViolPrint(id){ const co=hCo(), v=co.viol.find(x=>x.id===id), e=co.emps.find(x=>x.id===v.empId)||{name:'—'};
+  hrPrint(`${v.kind} — ${e.name}`,`<h2>${hE(v.kind)}</h2><div class="p" style="line-height:2.2;font-size:15px;margin-top:20px">${hrViolLetterText(co,v,e)}</div><div style="display:flex;justify-content:space-between;margin-top:70px"><div>توقيع الموظف: ____________<br><br>التاريخ: ____________</div><div>مدير الموارد البشرية: ____________<br><br>الختم</div></div>`); }
+
+/* ---------- print docs ---------- */
+function hrPrint(title,inner){
+  const co=hCo(); const html=`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${hE(title)}</title><style>
+  body{font-family:'Segoe UI',Tahoma,Arial,sans-serif;color:#111;margin:14mm;font-size:12px} h1{font-size:18px;margin:0} h2{font-size:15px;margin:16px 0 8px} .hd{display:flex;justify-content:space-between;border-bottom:2px solid #333;padding-bottom:8px;margin-bottom:12px}
+  table{width:100%;border-collapse:collapse;margin:6px 0} th,td{border:1px solid #999;padding:4px 6px;text-align:right;font-size:11px} th{background:#eee} tfoot td{font-weight:bold;background:#f5f5f5} .pb{page-break-after:always} small{color:#555} .sig{margin-top:40px;display:flex;justify-content:space-around}
+  @media print{body{margin:10mm} tr{page-break-inside:avoid} *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body><div class="hd"><div><h1>${hE(co.name)}</h1><div>${hE(title)}</div></div><div style="text-align:left">${hDate(today())}</div></div>${inner}<script>window.onload=function(){setTimeout(function(){window.print()},350)}<\/script></body></html>`;
+  const w=window.open('','_blank'); if(!w){ _showToast('اسمح بالنوافذ المنبثقة للطباعة','error'); return; } w.document.open(); w.document.write(html); w.document.close();
+}
+function hrAttPrint(key,detail){
+  const co=hCo(), rg=hCycleRange(co,key), list=hActiveEmps(co,rg.from,rg.to);
+  if(!detail){ let T=0; const rows=list.map(e=>{ const S=hSumDays(co,e,hRange(co,e,rg.from,rg.to)); T+=S.amtApplied; return `<tr><td>${hE(e.code)}</td><td>${hE(e.name)}</td><td>${S.present}</td><td>${S.absent}</td><td>${S.lateDays}</td><td>${hHM(S.late)}</td><td>${hHM(S.early)}</td><td>${S.leave}</td><td>${hN(S.amtApplied,2)}</td><td>${S.amtWarn?hN(S.amtWarn,2):''}</td></tr>`; }).join('');
+    hrPrint('كشف الحضور والانصراف — '+hCycleLabel(co,key),`<table><thead><tr><th>الرمز</th><th>الاسم</th><th>حضور</th><th>غياب</th><th>أيام تأخر</th><th>مدة التأخر</th><th>خروج مبكر</th><th>إجازة</th><th>خصم مطبّق</th><th>تحذيري</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="8">الإجمالي</td><td>${hN(T,2)}</td><td></td></tr></tfoot></table>${co.trialUntil?`<p><small>الأيام حتى ${hDate(co.trialUntil)} فترة تجريبية: الخصم تحذيري ولا يُطبَّق.</small></p>`:''}`); return; }
+  hrPrint('كشف الحضور التفصيلي — '+hCycleLabel(co,key),list.map(e=>{ const days=hRange(co,e,rg.from,rg.to).filter(d=>!['قبل التعيين','بعد انتهاء الخدمة','قادم'].includes(d.kind));
+    return `<div class="pb"><h2>${hE(e.code)} — ${hE(e.name)} <small>${hE(e.dept||'')}</small></h2><table><thead><tr><th>التاريخ</th><th>اليوم</th><th>الحالة</th><th>دخول</th><th>خروج</th><th>تأخر</th><th>مبكر</th><th>ملاحظة</th></tr></thead><tbody>${days.map(d=>`<tr><td>${d.date}</td><td>${HR_DOW[d.dow]}</td><td>${hE(d.kind)}</td><td>${d.in}</td><td>${d.out}</td><td>${d.late?hHM(d.late):''}</td><td>${d.early?hHM(d.early):''}</td><td>${hE(d.note)}</td></tr>`).join('')}</tbody></table><div class="sig"><div>توقيع الموظف: ________</div><div>الموارد البشرية: ________</div></div></div>`; }).join(''));
+}
+function hrPayRows(co,key){ const run=co.payruns.find(p=>p.key===key); if(run) return run.rows; const rg=hCycleRange(co,key); return hActiveEmps(co,rg.from,rg.to).map(e=>hPayRow(co,e,key)); }
+function hrPayPrint(key){ const co=hCo(), rows=hrPayRows(co,key), s=f=>rows.reduce((a,r)=>a+(+r[f]||0),0);
+  hrPrint('مسير الرواتب — '+hCycleLabel(co,key),`<table><thead><tr><th>#</th><th>الموظف</th><th>الأساسي</th><th>السكن</th><th>النقل</th><th>أخرى</th><th>الإجمالي</th><th>إضافات</th><th>خصم حضور</th><th>جزاءات</th><th>سلف/أخرى</th><th>تأمينات</th><th>الصافي</th><th>توقيع</th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${hE(r.name)}</td><td>${hN(r.basic,2)}</td><td>${hN(r.housing,2)}</td><td>${hN(r.transport,2)}</td><td>${hN(r.other,2)}</td><td>${hN(r.gross,2)}</td><td>${r.add?hN(r.add,2):''}</td><td>${r.att?hN(r.att,2):''}</td><td>${r.violDed?hN(r.violDed,2):''}</td><td>${r.finDed?hN(r.finDed,2):''}</td><td>${r.gosi?hN(r.gosi,2):''}</td><td><b>${hN(r.net,2)}</b></td><td></td></tr>`).join('')}</tbody><tfoot><tr><td colspan="6">الإجمالي</td><td>${hN(s('gross'),2)}</td><td>${hN(s('add'),2)}</td><td>${hN(s('att'),2)}</td><td>${hN(s('violDed'),2)}</td><td>${hN(s('finDed'),2)}</td><td>${hN(s('gosi'),2)}</td><td>${hN(s('net'),2)}</td><td></td></tr></tfoot></table><div class="sig"><div>إعداد: ________</div><div>مراجعة: ________</div><div>اعتماد: ________</div></div>`); }
+function hrSlipPrint(key,empId){ const co=hCo(), r=hrPayRows(co,key).find(x=>x.empId===empId); if(!r) return;
+  hrPrint('قسيمة راتب — '+r.name,`<h2>${hE(r.name)} <small>(${hE(r.code)} — ${hE(r.dept||'')})</small></h2><p>${hE(hCycleLabel(co,key))}</p><table><tr><th colspan="2">المستحقات</th><th colspan="2">الخصومات</th></tr><tr><td>الأساسي</td><td>${hN(r.basic,2)}</td><td>خصم الحضور (غياب ${r.absent} يوم، تأخر ${hHM(r.late)})</td><td>${hN(r.att,2)}</td></tr><tr><td>بدل السكن</td><td>${hN(r.housing,2)}</td><td>جزاءات</td><td>${hN(r.violDed,2)}</td></tr><tr><td>بدل النقل</td><td>${hN(r.transport,2)}</td><td>سلف وخصومات أخرى</td><td>${hN(r.finDed,2)}</td></tr><tr><td>بدلات أخرى</td><td>${hN(r.other,2)}</td><td>تأمينات</td><td>${hN(r.gosi,2)}</td></tr><tr><td>إضافات ومكافآت</td><td>${hN(r.add,2)}</td><td></td><td></td></tr><tfoot><tr><td>إجمالي المستحق</td><td>${hN(r.gross+r.add,2)}</td><td>إجمالي الخصم</td><td>${hN(r.ded,2)}</td></tr></tfoot></table><h2>صافي الراتب: ${hN(r.net,2)} ريال</h2><div class="sig"><div>توقيع الموظف: ________</div><div>المحاسب: ________</div></div>`); }
+function hrPayCsv(key){ const co=hCo(), rows=hrPayRows(co,key); const h=['الرمز','الاسم','القسم','الأساسي','السكن','النقل','أخرى','الإجمالي','إضافات','خصم حضور','جزاءات','سلف وأخرى','تأمينات','الصافي','الآيبان'];
+  const csv='﻿'+[h,...rows.map(r=>[r.code,r.name,r.dept,r.basic,r.housing,r.transport,r.other,r.gross,r.add,r.att,r.violDed,r.finDed,r.gosi,r.net,r.iban])].map(l=>l.map(x=>'"'+String(x==null?'':x).replace(/"/g,'""')+'"').join(',')).join('\n'); rpDownload(`payroll-${key}.csv`,csv,'text/csv;charset=utf-8'); }
+function hrPayLock(key){ const co=hCo(); const rg=hCycleRange(co,key); _showConfirm(`اعتماد مسير ${hCycleLabel(co,key)}؟ سيُحفظ كنسخة ثابتة.`,{confirmLabel:'اعتماد'}).then(ok=>{ if(!ok) return; co.payruns.push({key,lockedAt:new Date().toISOString(),rows:hActiveEmps(co,rg.from,rg.to).map(e=>hPayRow(co,e,key))}); hSave(); hrRender(); _showToast('تم اعتماد المسير','success'); }); }
+function hrPayUnlock(key){ _showConfirm('فك اعتماد المسير؟ ستُعاد الأرقام للحساب الحي.',{confirmLabel:'فك'}).then(ok=>{ if(!ok) return; const co=hCo(); co.payruns=co.payruns.filter(p=>p.key!==key); hSave(); hrRender(); }); }
+function hrDisciplinePrint(key){ const co=hCo(), rg=hCycleRange(co,key), L=hActiveEmps(co,rg.from,rg.to).map(e=>({e,S:hSumDays(co,e,hRange(co,e,rg.from,rg.to))}));
+  const top=(f,t)=>`<h2>${t}</h2><table><thead><tr><th>الموظف</th><th>القيمة</th></tr></thead><tbody>${L.filter(x=>f(x.S)>0).sort((a,b)=>f(b.S)-f(a.S)).slice(0,10).map(x=>`<tr><td>${hE(x.e.name)}</td><td>${t.includes('دقائق')?hHM(f(x.S)):f(x.S)}</td></tr>`).join('')||'<tr><td colspan="2">لا يوجد</td></tr>'}</tbody></table>`;
+  hrPrint('تقرير الانضباط — '+hCycleLabel(co,key),top(s=>s.late,'الأكثر تأخرًا (دقائق)')+top(s=>s.lateDays,'الأكثر أيام تأخر')+top(s=>s.absent,'الأكثر غيابًا (أيام)')+top(s=>s.early,'الأكثر خروجًا مبكرًا (دقائق)')); }
+function hrEmpsPrint(){ const co=hCo(); hrPrint('كشف الموظفين والوثائق',`<table><thead><tr><th>الرمز</th><th>الاسم</th><th>القسم</th><th>المنصب</th><th>الجنسية</th><th>المباشرة</th><th>الوثيقة</th><th>انتهاء الوثيقة</th><th>انتهاء العقد</th><th>الحالة</th></tr></thead><tbody>${co.emps.map(e=>`<tr><td>${hE(e.code)}</td><td>${hE(e.name)}</td><td>${hE(e.dept)}</td><td>${hE(e.position)}</td><td>${hE(e.nationality)}</td><td>${e.hireDate||''}</td><td>${hE(e.idNo||'')}</td><td>${e.idExpiry||''}</td><td>${e.contractEnd||''}</td><td>${hE(e.status)}</td></tr>`).join('')}</tbody></table>`); }
+
+/* ---------- AI ---------- */
+function hrAiCtx(co,key){ const rg=hCycleRange(co,key); return {company:co.name,cycle:{from:rg.from,to:rg.to},work:{start:co.workStart,end:co.workEnd,breakMin:co.breakMin,off:(co.offDays||[]).map(d=>HR_DOW[d]),grace:co.graceMin,trialUntil:co.trialUntil},
+  employees:hActiveEmps(co,rg.from,rg.to).map(e=>{ const days=hRange(co,e,rg.from,rg.to), S=hSumDays(co,e,days); return {name:e.name,dept:e.dept,present:S.present,absent:S.absent,lateDays:S.lateDays,lateMin:S.late,earlyMin:S.early,incomplete:S.incomplete,leaveDays:S.leave,lateDates:days.filter(d=>d.late>0).map(d=>d.date+' '+d.in).slice(0,12),absentDates:days.filter(d=>d.absent).map(d=>d.date).slice(0,12),violations:co.viol.filter(v=>v.empId===e.id).map(v=>v.kind+':'+(v.title||'')+' '+v.date).slice(0,6)}; })}; }
+async function hrAiDiscipline(){ const co=hCo(); axOpen('✨ تحليل الانضباط'); axLoading('أحلل الحضور…');
+  const t=await axAsk('hr_discipline','أنت مستشار موارد بشرية لشركة سعودية. حلّل بيانات الحضور في الدورة: (1) نظرة عامة بإيجاز (2) الموظفون الذين يحتاجون تدخلًا مع السبب (أنماط: تأخر متكرر، غياب متقطع قبل/بعد الراحة…) (3) الموظفون المنضبطون (4) إجراءات مقترحة متدرجة (تنبيه، تعهد، إنذار) دون تجاوز اللوائح (5) ملاحظات على جودة البيانات (بصمات ناقصة، أيام بلا بصمة للجميع). لا تختلق بيانات، واذكر أن القرار النهائي للإدارة.','حلل الانضباط.',hrAiCtx(co,HR.ui.cycle),{max:45000});
+  if(t==null){ axFail(); return; } axTextResult(t); }
+async function hrAiPolicy(){ const co=hCo(); axOpen('✨ سياسة الحضور والخصم'); axLoading('أصيغ المسودة…');
+  const t=await axAsk('hr_policy','اكتب مسودة سياسة حضور وانصراف وخصم قصيرة وعملية باللغة العربية لشركة سعودية بناءً على إعدادات الشركة المرفقة: مواعيد الدوام، التأخر (سماحية وشرائح)، الخروج المبكر، الغياب، البصمة الناقصة، الاستئذان، الإجراءات التأديبية المتدرجة، وفترة التجربة. أشر صراحة إلى أن مطابقتها لنظام العمل ولائحة تنظيم العمل المعتمدة تحتاج مراجعة قانونية، ولا تذكر أرقام مواد إلا إن كنت متأكدًا.','اكتب المسودة.',{company:co.name,work:{start:co.workStart,end:co.workEnd,breakMin:co.breakMin,off:(co.offDays||[]).map(d=>HR_DOW[d]),grace:co.graceMin,trialUntil:co.trialUntil,deductBase:co.deductBase,absentMult:co.absentMult}},{max:30000});
+  if(t==null){ axFail(); return; } axTextResult(t); }
 
 /* ---------- toast / confirm ---------- */
 function _showToast(msg, type='info', duration=3000){
