@@ -57,19 +57,24 @@ class BioTime:
         self.auth = {}
 
     def login(self):
-        tries = [('/jwt-api-token-auth/', 'JWT'), ('/api-token-auth/', 'Token')]
-        for path, scheme in tries:
+        why = []
+        for path, scheme in [('/jwt-api-token-auth/', 'JWT'), ('/api-token-auth/', 'Token'), ('/staff-api-token-auth/', 'Token')]:
             st, j = http('POST', self.base + path, body={'username': self.user, 'password': self.pw})
-            tok = j.get('token') if isinstance(j, dict) else None
+            tok = (j.get('token') or j.get('access')) if isinstance(j, dict) else None
             if st == 200 and tok:
-                self.auth = {'Authorization': '%s %s' % (scheme, tok)}
-                if self.ping():
-                    return scheme
+                for sch in ([scheme, 'Bearer'] if scheme == 'JWT' else [scheme]):
+                    self.auth = {'Authorization': '%s %s' % (sch, tok)}
+                    if self.ping():
+                        return sch
+                why.append('%s: دخول ناجح لكن رفض التوكن' % path)
+            else:
+                why.append('%s: %s %s' % (path, st, (j.get('detail') if isinstance(j, dict) else '') or ''))
         basic = base64.b64encode(('%s:%s' % (self.user, self.pw)).encode('utf-8')).decode()
         self.auth = {'Authorization': 'Basic ' + basic}
         if self.ping():
             return 'Basic'
-        raise RuntimeError('تعذر تسجيل الدخول إلى BioTime — تحقق من biotime_user وbiotime_password')
+        why.append('Basic: مرفوض')
+        raise RuntimeError('تعذر تسجيل الدخول إلى BioTime — تحقق من biotime_user وbiotime_password | ' + ' | '.join(why))
 
     def ping(self):
         st, _ = http('GET', self.base + '/personnel/api/areas/?page_size=1', self.auth)
@@ -165,7 +170,7 @@ class Firebase:
 # ---------------------------------------------------------------- main
 def load_json(path, default):
     try:
-        with open(path, encoding='utf-8') as f:
+        with open(path, encoding='utf-8-sig') as f:
             return json.load(f)
     except (OSError, ValueError):
         return default
@@ -192,7 +197,13 @@ def merge(doc, emps, txs):
 
 
 def main():
+    try:
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+    except Exception:  # noqa
+        pass
     cfg = load_json(CFG_PATH, None)
+    if isinstance(cfg, dict):
+        cfg = {k: (v.strip() if isinstance(v, str) else v) for k, v in cfg.items()}
     if not cfg:
         log('لا يوجد config.json — انسخه من البرنامج (الموارد البشرية ← الإعدادات ← مزامنة تلقائية)')
         return 2

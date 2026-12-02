@@ -1,4 +1,5 @@
 @echo off
+chcp 65001 >nul
 cd /d "%~dp0"
 if not exist config.json (echo config.json is missing. Copy it from the app: HR - Settings - Auto sync. & pause & exit /b 1)
 schtasks /Create /SC MINUTE /MO 15 /TN "MAHAM-BioTime-Sync" /TR "\"%~dp0run_sync.bat\"" /F
