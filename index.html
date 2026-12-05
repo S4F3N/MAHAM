@@ -8430,9 +8430,9 @@ function prCyc(n){ PRU.key=prKeyAdd(PRU.key,n); hrRender(); }
 function prBar(co){ const S=prSet(co), k=prKey(co), M=prMonth(co,k), rg=prRange(S,k);
   return `<div class="hr-cyc"><button class="btn btn-glass btn-sm" onclick="prCyc(-1)">‹</button><b>${hE(prMonthName(k))} <small>(${hDate(rg.from)} ← ${hDate(rg.to)})</small></b><button class="btn btn-glass btn-sm" onclick="prCyc(1)">›</button>${M.locked?'<span class="hr-pill">🔒 معتمد ومقفل</span>':''}</div>`; }
 function hrPr(co){
-  const S=prSet(co), k=prKey(co), T=[['sheet','📋 المسير'],['inputs','✍️ مدخلات الشهر'],['emps','👥 الموظفون'],['import','⬆️ استيراد البصمة'],['cfg','⚙️ الإعدادات'],['log','🧾 السجل']];
+  const S=prSet(co), k=prKey(co), T=[['sheet','📋 المسير'],['inputs','✍️ مدخلات الشهر'],['emps','👥 الموظفون'],['an','🔎 تحليل البصمات'],['import','⬆️ استيراد البصمة'],['cfg','⚙️ الإعدادات'],['log','🧾 السجل']];
   const nav=`<div class="filter-bar">${T.map(([a,l])=>`<button class="btn ${PRU.tab===a?'btn-filled':'btn-glass'} btn-sm" onclick="prGo('${a}')">${l}</button>`).join('')}</div>`;
-  return nav+prBar(co)+({sheet:prSheet,inputs:prInputs,emps:prEmpsTab,import:prImportTab,cfg:prCfgTab,log:prLogTab})[PRU.tab](co,k);
+  return nav+prBar(co)+({sheet:prSheet,inputs:prInputs,emps:prEmpsTab,an:prAnalyze,import:prImportTab,cfg:prCfgTab,log:prLogTab})[PRU.tab](co,k);
 }
 /* ---------- المسير ---------- */
 function prSheet(co,k){
@@ -8551,6 +8551,76 @@ async function prPullNow(){
   const co=prCo(), before=co.autoT||0; _showToast('جارٍ السحب…','info');
   const any=await hrAutoPull(true); if(any){ _showToast('تم السحب: '+Object.keys(co.punches||{}).length+' موظف لديهم بصمات','success',5000); hrRender(); }
   else _showToast(before?'لا توجد بيانات أحدث من آخر سحب':'لا توجد بيانات من السكربت لهذا الحساب بعد','info',5000); }
+/* ---------- تحليل وتصفية وتصدير سجل البصمات ---------- */
+const PRF={emp:'',dept:'',from:'',to:'',st:'',q:'',view:'days',sk:'date',sd:1,lim:300};
+const PR_ST=[['','الكل'],['late','تأخير'],['early','خروج مبكر'],['abs','غياب'],['single','بصمة واحدة'],['stay','بقاء بعد الدوام'],['off','يوم راحة'],['leave','إجازة/مهمة/عذر'],['ok','سليم']];
+function prAnRows(co,k){
+  const A=prAll(co,k,today()), out=[];
+  A.rows.forEach(r=>(r.days||[]).forEach(d=>{ if(['قبل التعيين','بعد انتهاء الخدمة','قادم'].includes(d.kind)) return; out.push({empId:r.empId,name:r.name,dept:r.dept||'',code:r.code,date:d.date,dow:PR_DOWN[d.dow],in:d.in||'',out:d.out||'',kind:d.kind,late:d.late||0,early:d.early||0,stay:d.stay||0,ot:d.ot||0,note:d.note||'',sg:d.sg||0}); }));
+  return {A,out};
+}
+function prAnPass(x,F){
+  if(F.emp&&x.empId!==F.emp) return false; if(F.dept&&x.dept!==F.dept) return false; if(F.from&&x.date<F.from) return false; if(F.to&&x.date>F.to) return false;
+  if(F.q){ const q=F.q.trim(); if(q&&!(x.name+' '+x.dept+' '+x.code+' '+x.note+' '+x.kind).includes(q)) return false; }
+  switch(F.st){ case 'late': return x.late>0; case 'early': return x.early>0; case 'abs': return x.kind==='غياب'; case 'single': return x.sg>0; case 'stay': return x.stay>0; case 'off': return !!(x.in||x.out)&&(x.kind==='إجازة'||/راحة|جمعة|يوم عطلة/.test(x.note)); case 'leave': return ['إجازة','مهمة عمل','عذر مقبول','حضور كامل'].includes(x.kind); case 'ok': return !x.late&&!x.early&&x.kind!=='غياب'&&!x.sg; }
+  return true;
+}
+const prTm=t=>{ const m=/(\d{1,2}):(\d{2})/.exec(t||''); return m?(+m[1])*60+(+m[2]):null; };
+function prAnSummary(list){
+  const by={}; list.forEach(x=>{ const b=by[x.empId]||(by[x.empId]={name:x.name,dept:x.dept,days:0,abs:0,single:0,lateD:0,late:0,early:0,stay:0,ot:0,ins:[],outs:[]}); b.days++; if(x.kind==='غياب') b.abs++; if(x.sg) b.single++; if(x.late){ b.lateD++; b.late+=x.late; } b.early+=x.early; b.stay+=x.stay; b.ot+=x.ot; const i=prTm(x.in),o=prTm(x.out); if(i!=null) b.ins.push(i); if(o!=null&&!/\+1/.test(x.out)) b.outs.push(o); });
+  const av=a=>a.length?Math.round(a.reduce((s,v)=>s+v,0)/a.length):null;
+  return Object.values(by).map(b=>Object.assign(b,{avgIn:av(b.ins),avgOut:av(b.outs),present:b.days-b.abs}));
+}
+function prAnimSort(list,F){ const k=F.sk,d=F.sd; return list.slice().sort((a,b)=>{ const x=a[k],y=b[k]; const c=(typeof x==='number'&&typeof y==='number')?x-y:String(x).localeCompare(String(y),'ar',{numeric:true}); return (c||a.date.localeCompare(b.date)||String(a.name).localeCompare(String(b.name),'ar'))*d; }); }
+function prAnData(co,k){ const {A,out}=prAnRows(co,k); const list=out.filter(x=>prAnPass(x,PRF)); return {A,all:out,list}; }
+function prAnSet(k,v){ PRF[k]=v; PRF.lim=300; hrRender(); }
+function prAnSort(k){ if(PRF.sk===k) PRF.sd=-PRF.sd; else{ PRF.sk=k; PRF.sd=1; } hrRender(); }
+function prAnReset(){ Object.assign(PRF,{emp:'',dept:'',from:'',to:'',st:'',q:'',lim:300}); hrRender(); }
+function prAnMore(){ PRF.lim+=500; hrRender(); }
+function prAnalyze(co,k){
+  const {A,all,list}=prAnData(co,k), rg=A.rg||prRange(prSet(co),k);
+  if(!all.length) return '<div class="hr-box"><div class="empty-note">لا توجد بصمات في هذه الدورة بعد. اسحبها من «استيراد البصمة ← سحب الآن» أو ارفع ملف إكسل.</div></div>';
+  const depts=[...new Set(all.map(x=>x.dept).filter(Boolean))].sort(), emps=[...new Map(all.map(x=>[x.empId,x.name])).entries()];
+  const sum=prAnSummary(list), tot=k2=>sum.reduce((s,b)=>s+b[k2],0), days=list.length, pres=days-tot('abs');
+  const kp=(l,v)=>`<div class="hr-kv"><span>${l}</span><b>${v}</b></div>`;
+  const cards=`<div class="hr-grid">${kp('أيام العمل في التصفية',days)}${kp('نسبة الحضور',days?Math.round(pres/days*100)+'٪':'—')}${kp('أيام الغياب',tot('abs'))}${kp('بصمة واحدة',tot('single'))}${kp('أيام التأخير',tot('lateD'))}${kp('دقائق التأخير',tot('late'))}${kp('دقائق الخروج المبكر',tot('early'))}${kp('البقاء بعد الدوام',prHM(tot('stay')))}</div>`;
+  const wd=[0,1,2,3,4,5,6].map(i=>({n:PR_DOWN[i],c:list.filter(x=>x.late>0&&PR_DOWN[new Date(x.date+'T12:00').getDay()]===PR_DOWN[i]).length})), mx=Math.max(1,...wd.map(w=>w.c));
+  const bars=`<div class="hr-box"><h3>أيام التأخير حسب يوم الأسبوع</h3>${wd.map(w=>`<div style="display:flex;align-items:center;gap:8px;margin:3px 0"><span style="width:70px">${w.n}</span><div style="flex:1;background:rgba(127,127,127,.15);border-radius:6px;height:12px"><div style="width:${w.c/mx*100}%;height:12px;border-radius:6px;background:var(--accent,#7c6ff0)"></div></div><b style="width:28px;text-align:left">${w.c}</b></div>`).join('')}</div>`;
+  const top=sum.slice().sort((a,b)=>b.late-a.late).filter(b=>b.late>0).slice(0,5);
+  const topH=`<div class="hr-box"><h3>الأكثر تأخيرًا</h3>${top.length?top.map(b=>`<div class="hr-kv"><span>${hE(b.name)}</span><b>${b.late} د (${b.lateD} يوم)</b></div>`).join(''):'<div class="empty-note">لا تأخير.</div>'}</div>`;
+  const opt=(arr,cur)=>arr.map(([v,l])=>`<option value="${hE(v)}" ${cur===v?'selected':''}>${hE(l)}</option>`).join('');
+  const filt=`<div class="hr-box"><h3>التصفية</h3><div class="filter-bar">
+   <select onchange="prAnSet('emp',this.value)"><option value="">كل الموظفين</option>${opt(emps,PRF.emp)}</select>
+   <select onchange="prAnSet('dept',this.value)"><option value="">كل الأقسام</option>${opt(depts.map(d=>[d,d]),PRF.dept)}</select>
+   <select onchange="prAnSet('st',this.value)">${opt(PR_ST,PRF.st)}</select>
+   <label class="pr-chk">من <input type="date" value="${PRF.from}" min="${rg.from}" max="${rg.to}" onchange="prAnSet('from',this.value)"></label>
+   <label class="pr-chk">إلى <input type="date" value="${PRF.to}" min="${rg.from}" max="${rg.to}" onchange="prAnSet('to',this.value)"></label>
+   <input type="search" style="background:var(--surface,transparent);color:inherit;border:1px solid rgba(127,127,127,.35);border-radius:10px;padding:8px 12px;font:inherit" placeholder="بحث بالاسم أو الملاحظة" value="${hE(PRF.q)}" onchange="prAnSet('q',this.value)">
+   <button class="btn btn-glass btn-sm" onclick="prAnReset()">مسح التصفية</button></div>
+   <div class="filter-bar"><button class="btn ${PRF.view==='days'?'btn-filled':'btn-glass'} btn-sm" onclick="prAnSet('view','days')">سجل الأيام</button><button class="btn ${PRF.view==='emp'?'btn-filled':'btn-glass'} btn-sm" onclick="prAnSet('view','emp')">ملخص لكل موظف</button>
+   <button class="btn btn-filled btn-sm" onclick="prAnExport('xlsx')">Excel</button><button class="btn btn-glass btn-sm" onclick="prAnExport('csv')">CSV</button><button class="btn btn-glass btn-sm" onclick="prAnExport('print')">طباعة / PDF</button></div></div>`;
+  const th=(k2,l)=>`<th style="cursor:pointer" onclick="prAnSort('${k2}')">${l}${PRF.sk===k2?(PRF.sd>0?' ▲':' ▼'):''}</th>`;
+  let tbl;
+  if(PRF.view==='emp'){ const S2=sum.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'));
+    tbl=`<div class="hr-scroll"><table class="hr-tbl"><thead><tr><th>الموظف</th><th>القسم</th><th>أيام</th><th>حضور</th><th>غياب</th><th>بصمة واحدة</th><th>أيام تأخير</th><th>دقائق التأخير</th><th>خروج مبكر</th><th>متوسط الحضور</th><th>متوسط الانصراف</th><th>بقاء بعد الدوام</th></tr></thead><tbody>${S2.map(b=>`<tr><td><b>${hE(b.name)}</b></td><td>${hE(b.dept)}</td><td>${b.days}</td><td>${b.present}</td><td>${b.abs||'—'}</td><td>${b.single||'—'}</td><td>${b.lateD||'—'}</td><td>${b.late||'—'}</td><td>${b.early||'—'}</td><td>${b.avgIn!=null?prHM(b.avgIn):'—'}</td><td>${b.avgOut!=null?prHM(b.avgOut):'—'}</td><td>${b.stay?prHM(b.stay):'—'}</td></tr>`).join('')}</tbody></table></div>`;
+  } else { const L=prAnimSort(list,PRF), sh=L.slice(0,PRF.lim);
+    tbl=`<div class="hr-scroll"><table class="hr-tbl"><thead><tr>${th('date','التاريخ')}<th>اليوم</th>${th('name','الموظف')}${th('dept','القسم')}${th('in','الحضور')}${th('out','الانصراف')}${th('kind','الحالة')}${th('late','تأخير (د)')}${th('early','مبكر (د)')}${th('stay','بقاء (د)')}<th>ملاحظة</th></tr></thead><tbody>${sh.map(x=>`<tr><td>${hDate(x.date)}</td><td>${hE(x.dow)}</td><td>${hE(x.name)}</td><td>${hE(x.dept)}</td><td>${x.in||'—'}</td><td>${x.out||'—'}</td><td>${hE(x.kind)}</td><td>${x.late||'—'}</td><td>${x.early||'—'}</td><td>${x.stay||'—'}</td><td>${hE(x.note)}</td></tr>`).join('')||'<tr><td colspan="11">لا نتائج بهذه التصفية.</td></tr>'}</tbody></table></div>${L.length>sh.length?`<div class="filter-bar"><button class="btn btn-glass btn-sm" onclick="prAnMore()">عرض المزيد (${L.length-sh.length} متبقٍ)</button></div>`:''}`; }
+  return filt+cards+`<div class="hr-grid">${bars}${topH}</div><div class="hr-box"><h3>${PRF.view==='emp'?'ملخص كل موظف':'سجل الأيام'} <small>(${list.length} يوم)</small></h3>${tbl}</div>`;
+}
+async function prAnExport(kind){
+  const co=prCo(), k=PRU.key, {list}=prAnData(co,k), L=prAnimSort(list,PRF), sum=prAnSummary(list); const mon=prMonthName(k);
+  const dayH=['التاريخ','اليوم','الموظف','القسم','رقم البصمة','الحضور','الانصراف','الحالة','دقائق التأخير','دقائق الخروج المبكر','دقائق البقاء','ملاحظة'];
+  const dayR=L.map(x=>[x.date,x.dow,x.name,x.dept,x.code,x.in,x.out,x.kind,x.late,x.early,x.stay,x.note]);
+  const sH=['الموظف','القسم','أيام','حضور','غياب','بصمة واحدة','أيام تأخير','دقائق التأخير','دقائق الخروج المبكر','متوسط الحضور','متوسط الانصراف','دقائق البقاء'];
+  const sR=sum.map(b=>[b.name,b.dept,b.days,b.present,b.abs,b.single,b.lateD,b.late,b.early,b.avgIn!=null?prHM(b.avgIn):'',b.avgOut!=null?prHM(b.avgOut):'',b.stay]);
+  try{
+    if(kind==='xlsx'){ const X=await prLib('xlsx'), wb=X.utils.book_new(); const a=X.utils.aoa_to_sheet([dayH,...dayR]), b=X.utils.aoa_to_sheet([sH,...sR]); a['!views']=[{RTL:true}]; b['!views']=[{RTL:true}]; a['!cols']=dayH.map((h,i)=>({wch:i===11?30:14})); b['!cols']=sH.map(()=>({wch:16})); X.utils.book_append_sheet(wb,a,'سجل البصمات'); X.utils.book_append_sheet(wb,b,'ملخص الموظفين'); X.writeFile(wb,'punches_'+k+'.xlsx'); _showToast('تم تصدير Excel','success'); }
+    else if(kind==='csv'){ const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"'; const t='﻿'+[dayH,...dayR].map(r=>r.map(q).join(',')).join('\r\n'); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([t],{type:'text/csv;charset=utf-8'})); a.download='punches_'+k+'.csv'; document.body.appendChild(a); a.click(); a.remove(); _showToast('تم تصدير CSV','success'); }
+    else { const w=window.open('','_blank'); if(!w){ _showToast('اسمح بالنوافذ المنبثقة للطباعة','error'); return; } const tb=(H,R)=>`<table><thead><tr>${H.map(h=>`<th>${hE(h)}</th>`).join('')}</tr></thead><tbody>${R.map(r=>`<tr>${r.map(c=>`<td>${hE(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+      const ctx=[PRF.emp&&co.emps.find(e=>e.id===PRF.emp)?.name,PRF.dept,(PR_ST.find(s=>s[0]===PRF.st)||[])[1]!=='الكل'?(PR_ST.find(s=>s[0]===PRF.st)||[])[1]:'',PRF.from&&('من '+PRF.from),PRF.to&&('إلى '+PRF.to)].filter(Boolean).join(' — ');
+      w.document.open(); w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>سجل البصمات</title><style>${PR_FONT_CSS()}@page{size:A4 landscape;margin:10mm}body{font-family:'ThmanyahSans',Tahoma,sans-serif;font-size:11px;color:#111}h1{font-size:16px;margin:0 0 4px}table{width:100%;border-collapse:collapse;margin-bottom:14px}th,td{border:1px solid #bbb;padding:3px 5px;text-align:right}th{background:#eee}</style></head><body><h1>${hE(co.name)} — سجل البصمات — ${hE(mon)}</h1><div>${hE(ctx||'بدون تصفية')} — ${L.length} يوم</div><h2 style="font-size:13px">ملخص الموظفين</h2>${tb(sH,sR)}<h2 style="font-size:13px">سجل الأيام</h2>${tb(dayH,dayR)}<script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`); w.document.close(); }
+  }catch(e){ console.error(e); _showToast('تعذّر التصدير: '+e.message,'error',6000); }
+}
 /* ---------- الإعدادات ---------- */
 function prCfgTab(co){
   const S=prSet(co); const kv=(l,v)=>`<div class="hr-kv"><span>${l}</span><b>${hE(v)}</b></div>`;
