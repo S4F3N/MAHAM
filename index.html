@@ -8251,26 +8251,50 @@ async function hrAiPolicy(){ const co=hCo(); axOpen('✨ سياسة الحضور
   if(t==null){ axFail(); return; } axTextResult(t); }
 
 /* ====================== الرواتب والحضور (PR) ====================== */
-const PR_MODES={punch:'يُحاسب بالبصمة',full:'مستحق لكامل الراتب',remote:'يعمل عن بُعد',senior:'إدارة عليا',excluded:'مستبعد من المسير'};
-const PR_IN_KINDS={adv:'سلفة',disc:'خصم تأديبي',bonus:'مكافأة',day:'تعديل يوم',ot:'إضافي معتمد (بالدقائق)',noreg:'خصم عدم تسجيل حضور (عمل عن بُعد)',warn:'إنذار / لفت نظر'};
-const PR_DAY_KINDS={full:'اعتبره حضورًا كاملًا',mission:'مهمة عمل',leave:'إجازة (مدفوعة)',unpaid:'إجازة بدون راتب (غياب)',absent:'غياب',times:'تصحيح وقت الدخول والخروج'};
-const PR_OUTS={payroll:'مسير الرواتب',otform:'نموذج تكليف بعمل إضافي',exc:'كشف المبالغ المصروفة استثنائيًا',logs:'سجل بصمات كل موظف',pledge:'التعهدات',slip:'قسائم الرواتب',rAbs:'تقرير الغياب',rLate:'تقرير التأخير',rOt:'تقرير الإضافي',cmp:'مقارنة بالشهر السابق',warn:'خطابات الإنذار / لفت النظر'};
+const PR_MODES={punch:'حضوري',field:'ميداني (بصمة مطلوبة)',remote:'عن بُعد',senior:'إدارة عليا',full:'مستحق لكامل الراتب',excluded:'مستبعد من المسير'};
+const PR_COMPUTED=['punch','field'];
+const PR_IN_KINDS={adv:'سلفة',disc:'خصم تأديبي',fixed:'خصم ثابت (مثل عدم تسجيل الحضور)',bonus:'مكافأة',amnabs:'عفو عن الغياب الكامل',day:'تعديل يوم',ot:'إضافي معتمد (بالدقائق)',probe:'تم التحقيق والإبلاغ',warn:'إنذار / لفت نظر'};
+const PR_DAY_KINDS={full:'اعتبره حضورًا كاملًا',excuse:'عذر مقبول',mission:'مهمة عمل',leave:'إجازة (مدفوعة)',unpaid:'إجازة بدون راتب (غياب)',absent:'غياب',carry:'استكمال دوام اليوم السابق (نقل بصمة ما بعد منتصف الليل)',times:'تصحيح وقت الدخول والخروج'};
+const PR_OUTS={payroll:'مسير الرواتب',exc:'كشف العفو عن بصمة الانصراف',logs:'سجل بصمات كل موظف',pledge:'التعهدات',otform:'نموذج تكليف بعمل إضافي',viol:'جدول المخالفات والجزاءات',proc:'ورقة إجراءات التطبيق',pen:'سجل الجزاءات',slip:'قسائم الرواتب',rAbs:'تقرير الغياب',rLate:'تقرير التأخير',rOt:'تقرير الإضافي',cmp:'مقارنة بالشهر السابق',warn:'خطابات الإنذار / لفت النظر'};
 const PR_DOWN=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const PR_MN=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const PR_LAW0=[
+ ['التأخر عن مواعيد الحضور لغاية 15 دقيقة دون إذن أو عذر مقبول، إذا لم يترتب عليه تعطيل عمال آخرين','إنذار كتابي','5%','10%','20%','حسم أجر دقائق التأخر'],
+ ['التأخر عن مواعيد الحضور لغاية 15 دقيقة دون إذن أو عذر مقبول، إذا ترتب عليه تعطيل عمال آخرين','إنذار كتابي','15%','25%','50%','حسم أجر دقائق التأخر'],
+ ['التأخر أكثر من 15 دقيقة لغاية 30 دقيقة، إذا لم يترتب عليه تعطيل عمال آخرين','10%','15%','25%','50%','حسم أجر دقائق التأخر'],
+ ['التأخر أكثر من 15 دقيقة لغاية 30 دقيقة، إذا ترتب عليه تعطيل عمال آخرين','25%','50%','75%','يوم','حسم أجر دقائق التأخر'],
+ ['التأخر أكثر من 30 دقيقة لغاية 60 دقيقة، إذا لم يترتب عليه تعطيل عمال آخرين','25%','50%','75%','يوم','حسم أجر دقائق التأخر'],
+ ['التأخر أكثر من 30 دقيقة لغاية 60 دقيقة، إذا ترتب عليه تعطيل عمال آخرين','30%','50%','يوم','يومان','حسم أجر دقائق التأخر'],
+ ['التأخر أكثر من ساعة دون إذن أو عذر مقبول، سواء ترتب عليه تعطيل أم لا','إنذار كتابي','يوم','يومان','ثلاثة أيام','حسم أجر مدة التأخر'],
+ ['ترك العمل أو الانصراف قبل الميعاد دون إذن أو عذر مقبول بما لا يتجاوز 15 دقيقة','إنذار كتابي','10%','25%','يوم','حسم أجر مدة الانصراف المبكر'],
+ ['ترك العمل أو الانصراف قبل الميعاد دون إذن أو عذر مقبول بما يتجاوز 15 دقيقة','10%','25%','50%','يوم','حسم أجر مدة الانصراف المبكر'],
+ ['البقاء في أماكن العمل أو العودة إليها بعد انتهاء مواعيد العمل دون إذن مسبق','إنذار كتابي','10%','25%','يوم','—'],
+ ['التواجد دون مبرر في غير مكان العمل المخصص للعامل أثناء وقت الدوام','10%','25%','50%','يوم','—'],
+ ['الغياب دون إذن كتابي أو عذر مقبول لمدة يوم خلال السنة العقدية','50%','يوم','يومان','ثلاثة أيام','حسم أجر مدة الغياب'],
+ ['الغياب المتصل دون إذن كتابي أو عذر مقبول من يومين إلى ستة أيام خلال السنة العقدية','يومان','ثلاثة أيام','أربعة أيام','الحرمان من الترقية أو العلاوة لمرة واحدة','حسم أجر مدة الغياب'],
+ ['الغياب المتصل من سبعة إلى عشرة أيام خلال السنة العقدية','أربعة أيام','خمسة أيام','الحرمان من الترقية أو العلاوة لمرة واحدة','الفصل مع المكافأة إذا لم يتجاوز مجموع الغياب 30 يوماً','حسم أجر مدة الغياب'],
+ ['الغياب المتصل من أحد عشر إلى أربعة عشر يوماً خلال السنة العقدية','خمسة أيام','الحرمان من الترقية أو العلاوة مع الإنذار بالفصل','الفصل وفق المادة (80) من نظام العمل','—','حسم أجر مدة الغياب'],
+ ['الانقطاع عن العمل دون سبب مشروع أكثر من 15 يوماً متصلة خلال السنة العقدية','الفصل دون مكافأة أو تعويض، بعد إنذار كتابي عند الغياب عشرة أيام، وفق المادة (80)','','','',''],
+ ['الغياب المتقطع دون سبب مشروع أكثر من 30 يوماً خلال السنة العقدية','الفصل دون مكافأة أو تعويض، بعد إنذار كتابي عند الغياب عشرين يوماً، وفق المادة (80)','','','','']];
+const PR_VT0=[{label:'التأخر عن الحضور لغاية 15 دقيقة دون إذن أو عذر مقبول',k:'late',max:15,f:[0,0.05,0.10,0.20]},{label:'التأخر أكثر من 15 دقيقة لغاية 30 دقيقة',k:'late',max:30,f:[0.10,0.15,0.25,0.5]},{label:'التأخر أكثر من 30 دقيقة لغاية 60 دقيقة',k:'late',max:60,f:[0.25,0.5,0.75,1]},{label:'التأخر أكثر من ساعة',k:'late',max:1e9,f:[0,1,2,3]},{label:'الانصراف قبل الميعاد بما لا يتجاوز 15 دقيقة',k:'early',max:15,f:[0,0.10,0.25,1]},{label:'الانصراف قبل الميعاد بما يتجاوز 15 دقيقة',k:'early',max:1e9,f:[0.10,0.25,0.5,1]},{label:'الغياب دون إذن كتابي أو عذر مقبول لمدة يوم',k:'abs',abs:1,f:[0.5,1,2,3]}];
 const PR_TPL0={
-  pledge:'أقر أنا الموظف / {الاسم}، {القسم}، بأنه بموجب سجلات نظام البصمة لدورة رواتب شهر {الشهر} (الفترة {الفترة}) ثبت عليّ ما يلي:\n{الوقائع}\n{فقرة_الصرف}\nوأعلم أنه لا يُحتسب أي عمل إضافي بعد نهاية الدوام إلا بموافقة كتابية مسبقة أو بتكليف كتابي على «نموذج تكليف بعمل إضافي» المعتمد، وأن أي بقاء بعد الدوام دون ذلك لا يُعد عملاً إضافيًا ولا يُستحق عنه أجر.\nوأتعهد بالالتزام التام بمواعيد الدوام {الدوام}، وتسجيل بصمة الحضور والانصراف يوميًا، وأعلم أنه اعتبارًا من دورة {الدورة_القادمة} ستُطبّق جميع الخصومات كاملة دون أي تجاوز، وأن تكرار المخالفة يعرّضني للجزاءات المقررة نظامًا.\nكما أتعهد بالتواجد في مكان العمل طوال ساعات الدوام الرسمي، وعدم مغادرته إلا بإذن مسبق من المدير المباشر.\nوعلى ذلك أوقّع.',
-  pledgeExc:'وقد قررت الإدارة بشكل استثنائي صرف مبلغ {المبلغ} ريال لي مقابل ما ذُكر أعلاه، لكون هذا الشهر شهرًا تجريبيًا لنظام البصمة، ولا يُعد ذلك سابقة ولا حقًا مكتسبًا، أما بقية الخصومات المذكورة فقد طُبّقت.',
-  pledgeRemote:'أقر أنا الموظف / {الاسم}، {القسم}، بأنه بموجب سجلات نظام البصمة لدورة رواتب شهر {الشهر} (الفترة {الفترة}) ثبت عليّ ما يلي:\n{الوقائع}\nوأتعهد بتسجيل حضوري وانصرافي يوميًا بالطريقة المعتمدة للعمل عن بُعد، والالتزام بساعات العمل المحددة لي، وأعلم أن عدم تسجيل الحضور يُعد غيابًا يُخصم من راتبي، وأنه اعتبارًا من دورة {الدورة_القادمة} ستُطبّق الخصومات كاملة دون أي تجاوز.\nوأتعهد بأن أكون متاحًا ومتصلًا طوال ساعات الدوام عبر وسائل التواصل المعتمدة، وأن أحضر إلى مقر العمل متى ما طلبت الإدارة.\nوعلى ذلك أوقّع.',
+  pledge:'أقر أنا {الموظف} / {الاسم}، {القسم}، بأنه بموجب سجلات نظام البصمة لدورة رواتب شهر {الشهر} (الفترة {الفترة}) ثبت عليّ ما يلي: {الوقائع}\n{فقرة_العفو}\nوأعلم أنه لا يُحتسب أي عمل إضافي بعد نهاية الدوام إلا بموافقة كتابية من قسم الموارد البشرية، أو بتكليف كتابي من المدير المباشر أو قسم الموارد البشرية، على «نموذج تكليف بعمل إضافي» المعتمد.\nكما أتعهد بالتواجد في مكان العمل طوال ساعات الدوام الرسمي، وعدم مغادرته إلا بإذن مسبق من المدير المباشر، وأن أكون {متاحا} متى ما طُلب مني ذلك.\nوأتعهد بالالتزام التام بمواعيد الدوام {الدوام}، وتسجيل بصمة الحضور والانصراف يوميًا، وأعلم أنه اعتبارًا من دورة {الدورة_القادمة} ستُطبّق جميع الخصومات كاملة دون أي تجاوز، وأن تكرار المخالفة يعرّضني للجزاءات المقررة نظامًا.\nوعلى ذلك أوقّع.',
+  pledgeExc:'وقد قررت الإدارة العفو عن عدم تسجيل بصمة الانصراف لهذا الشهر وصرف مبلغ {المبلغ} ريال لي، لكونه الشهر الأول لتطبيق نظام البصمة، ولا يُعد ذلك سابقة ولا حقًا مكتسبًا، أما بقية الخصومات المذكورة فقد طُبّقت.',
+  pledgeExcAbs:'وقد قررت الإدارة العفو عن الغياب المذكور وصرف مبلغ {المبلغ} ريال لي، لكونه الشهر الأول لتطبيق نظام البصمة، ولا يُعد ذلك سابقة ولا حقًا مكتسبًا.',
+  pledgeRemote:'أقر أنا {الموظف} / {الاسم}، {القسم}، بأنه بموجب سجلات نظام البصمة لدورة رواتب شهر {الشهر} (الفترة {الفترة}) ثبت عليّ ما يلي: {الوقائع}\nوأتعهد بتسجيل حضوري وانصرافي يوميًا بالطريقة المعتمدة للعمل عن بُعد، والالتزام بساعات العمل المحددة لي، وأعلم أن عدم تسجيل الحضور يُعد غيابًا يُخصم من راتبي، وأنه اعتبارًا من دورة {الدورة_القادمة} ستُطبّق الخصومات كاملة دون أي تجاوز.\nوأتعهد بأن أكون {متاحا} طوال ساعات الدوام عبر وسائل التواصل المعتمدة، وأن أحضر إلى مقر العمل متى ما طلبت الإدارة.\nوأعلم أنه لا يُحتسب أي عمل إضافي إلا بموافقة كتابية من قسم الموارد البشرية أو بتكليف كتابي من المدير المباشر أو قسم الموارد البشرية.\nوعلى ذلك أوقّع.',
   note:'تعهد بعدم تكرار البصمة في يوم الراحة دون تكليف مكتوب.',
-  warn:'الموظف / {الاسم} ({القسم})\nتحية طيبة،\nنلفت انتباهكم إلى {السبب} خلال فترة {الفترة}. نأمل الالتزام بأنظمة الشركة، وفي حال التكرار سيتم اتخاذ الإجراءات النظامية اللازمة.\nوتقبلوا تحياتنا،'
+  otRules:'لا يُحتسب عمل إضافي إلا بهذا النموذج معتمدًا قبل أداء العمل. لا يُعد البقاء بعد نهاية الدوام أقل من {أقل_بقاء} دقيقة عملاً إضافيًا، والحد الأعلى للعمل الإضافي {الحد_الأعلى} دقيقة في اليوم. يُسلَّم النموذج لقسم الموارد البشرية خلال يوم عمل من التنفيذ ويُرفق بمسير الشهر نفسه.',
+  warn:'الموظف / {الاسم} ({القسم})\nتحية طيبة،\nنلفت انتباهكم إلى {السبب} خلال فترة {الفترة}. نأمل الالتزام بأنظمة الشركة، وفي حال التكرار سيتم اتخاذ الإجراءات النظامية اللازمة.\nوتقبلوا تحياتنا،',
+  proc:'1. حسم الأجر غير الجزاء: يُحسم أجر مدة الغياب ودقائق التأخر والانصراف المبكر الفعلية لأن الأجر مقابل العمل، ويُضاف إليه الجزاء المقرر في الجدول عند توقيعه.\n2. سماحية الشركة: {السماحية} دقائق تساهلاً إدارياً، ومن تجاوزها يُحسم عليه أجر كامل مدة التأخر أو الانصراف المبكر من بداية الدوام أو حتى نهايته، ولا يُعد ذلك مدة سماح نظامية.\n3. البصمة الواحدة: اليوم الذي فيه بصمة حضور دون انصراف أو العكس يُعامل غياباً ما لم يقدم الموظف عذراً مقبولاً، ويُحسب التأخر من وقت بصمة الحضور.\n4. اللائحة المعتمدة: لا يُوقَّع جزاء غير منصوص عليه في لائحة تنظيم العمل المعتمدة للشركة والمعلنة للعمال. وإلى حين اعتماد اللائحة على منصة قوى يقتصر الحسم على أجر مدة الغياب والتأخر والانصراف المبكر الفعلية دون أي جزاء.\n5. التحقيق: لا يُوقَّع جزاء يزيد على حسم أجر يوم واحد إلا بعد إبلاغ العامل كتابةً بما نُسب إليه، وسماع أقواله وتحقيق دفاعه، وإثبات ذلك في محضر.\n6. الحد الشهري: لا يزيد ما يُحسم جزاءً على أجر خمسة أيام في الشهر الواحد، ولا يُوقَّع على المخالفة الواحدة أكثر من جزاء.\n7. المدد: لا يُتهم العامل بمخالفة مضى على كشفها أكثر من 30 يوماً، ولا يُوقَّع جزاء بعد مضي 30 يوماً من ثبوت المخالفة.\n8. التكرار: تُحتسب المخالفة تكراراً إذا وقعت خلال 180 يوماً من سابقتها، وإلا عوملت كمخالفة أولى.\n9. الإبلاغ والقيد: يُبلَّغ العامل كتابةً بالجزاء ونوعه ومقداره وسببه، ويُقيد في ملفه وسجل الجزاءات.\n10. حد الاستقطاع: لا يجوز أن يتجاوز مجموع ما يُحسم من أجر العامل في الشهر نصف أجره المستحق، إلا ما تأذن به المحكمة العمالية.\n11. الاعتراض: للعامل الاعتراض على الجزاء كتابةً وفق ما تنظمه اللائحة، وله اللجوء إلى المحكمة العمالية.\n12. الفصل للغياب: لا يُفصل العامل للغياب إلا بعد إنذاره كتابةً عند بلوغ غيابه عشرة أيام متصلة أو عشرين يوماً متقطعة، وفق المادة (80) من نظام العمل.',
 };
 function prSet(co){
-  const d={start:'08:00',end:'17:00',brk:60,off:[5],cycle:27,calcFrom:'',grace:17,cap:12,otMult:1.5,div:30,hrDiv:8,rateBase:'total',friPay:false,singleMode:'separate',otMode:'approved',minStay:60,
-    hdr:'قسم الموارد البشرية',footer:'',logo:'',font:11,margin:10,tpl:{}};
-  co.pr=co.pr||{set:{},months:{}}; co.pr.set=Object.assign(d,co.pr.set); co.pr.set.tpl=Object.assign({},PR_TPL0,co.pr.set.tpl||{});
+  const d={start:'08:00',end:'17:00',brk:60,off:[5],cycle:27,calcFrom:'',grace:10,cap:12,otMax:240,otMult:1.5,div:30,hrDiv:8,rateBase:'total',friPay:false,singleMode:'separate',otMode:'approved',minStay:60,autoCarry:false,lawApproved:false,
+    hdr:'قسم الموارد البشرية',footer:'',logo:'',font:11,margin:10,tpl:{},vt:null};
+  co.pr=co.pr||{set:{},months:{}}; co.pr.set=Object.assign(d,co.pr.set); co.pr.set.tpl=Object.assign({},PR_TPL0,co.pr.set.tpl||{}); if(!co.pr.set.vt) co.pr.set.vt=JSON.parse(JSON.stringify(PR_VT0));
   return co.pr.set;
 }
-function prMonth(co,key){ prSet(co); const M=co.pr.months; if(!M[key]) M[key]={trial:false,inputs:[],ovr:{},txt:{},cols:{},hide:{},order:{},orient:{},outs:{payroll:true,exc:true,logs:true,pledge:true},locked:false,snap:null,log:[],fs:0}; return M[key]; }
+function prMonth(co,key){ prSet(co); const M=co.pr.months; if(!M[key]) M[key]={set:{calcFrom:'',amnesty:false,payOt:false,penalties:false},inputs:[],ovr:{},txt:{},cols:{},hide:{},order:{},orient:{},outs:{payroll:true,exc:true,logs:true,pledge:true},locked:false,snap:null,log:[]};
+  const m=M[key]; if(!m.set) m.set={calcFrom:'',amnesty:!!m.trial,payOt:false,penalties:false}; return m; }
 function prRange(S,key){ const cd=+S.cycle||1,y=+key.slice(0,4),m=+key.slice(5,7);
   if(cd<=1) return {from:key+'-01',to:key+'-'+String(new Date(y,m,0).getDate()).padStart(2,'0')};
   const pm=m===1?12:m-1,py=m===1?y-1:y; return {from:py+'-'+String(pm).padStart(2,'0')+'-'+String(cd).padStart(2,'0'),to:key+'-'+String(cd-1).padStart(2,'0')}; }
@@ -8285,61 +8309,75 @@ const prDow=d=>new Date(d+'T12:00:00').getDay();
 const prAdd=(d,n)=>{ const x=new Date(d+'T12:00:00'); x.setDate(x.getDate()+n); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); };
 const prHM=m=>Math.floor(m/60)+':'+String(m%60).padStart(2,'0');
 /* يوم واحد */
-function prDay(S,e,date,times,adj,tdy,otm){
-  const P=e.pr||{}, st=prM(e.workStart||S.start), en=prM(e.workEnd||S.end), brk=+S.brk||0, grace=+S.grace||0, off=S.off.includes(prDow(date)), sep=S.singleMode==='separate', appr=S.otMode==='approved';
-  const r={date,dow:prDow(date),kind:'',in:'',out:'',late:0,early:0,lateRaw:0,earlyRaw:0,ot:0,stay:0,sg:0,pay:0,note:''};
+function prDay(S,e,date,times,adj,tdy,otm,Ms){
+  Ms=Ms||{}; const P=e.pr||{}, st=prM(e.workStart||S.start), en=prM(e.workEnd||S.end), brk=+S.brk||0, grace=+S.grace||0, off=S.off.includes(prDow(date)), calcFrom=Ms.calcFrom||S.calcFrom;
+  const r={date,dow:prDow(date),kind:'',in:'',out:'',late:0,early:0,lateRaw:0,earlyRaw:0,ot:0,stay:0,sg:0,lateSg:0,pay:0,note:''};
   if(e.hireDate&&date<e.hireDate){ r.kind='قبل التعيين'; return r; }
   if(e.endDate&&date>e.endDate){ r.kind='بعد انتهاء الخدمة'; return r; }
   if(tdy&&date>tdy){ r.kind='قادم'; return r; }
   const t=(times||[]).map(x=>typeof x==='number'?x:prM(x)).filter(x=>x!=null).sort((a,b)=>a-b);
-  if(adj&&adj.dk==='times'){ const a=prM(adj.in),b=prM(adj.out); if(a!=null){ t.length=0; t.push(a); if(b!=null) t.push(b); } r.note='وقت مصحَّح يدويًا'; }
+  const an=adj&&adj.note?adj.note:'';
+  if(adj&&adj.dk==='times'){ const a=prM(adj.in),b=prM(adj.out); if(a!=null){ t.length=0; t.push(a); if(b!=null) t.push(b); } r.note='وقت مصحَّح يدويًا'+(an?' – '+an:''); }
   if(t.length){ r.in=prT(t[0]); if(t.length>1) r.out=prT(t[t.length-1]); }
-  if(S.calcFrom&&date<S.calcFrom){ r.kind='فترة سماح'; r.note='قبل بدء الاحتساب – يُحتسب حضوراً كاملاً'; return r; }
-  if(adj&&['full','mission','leave'].includes(adj.dk)){ r.kind=adj.dk==='mission'?'مهمة عمل':adj.dk==='leave'?'إجازة':'حضور كامل'; r.note=PR_DAY_KINDS[adj.dk]+(adj.note?' – '+adj.note:''); return r; }
-  if(adj&&adj.dk==='unpaid'){ r.kind='غياب'; r.note='إجازة بدون راتب'; return r; }
-  if(adj&&adj.dk==='absent'){ r.kind='غياب'; r.note='غياب'+(adj.note?' – '+adj.note:''); return r; }
+  if(calcFrom&&date<calcFrom){ r.kind='فترة سماح'; r.note='قبل بدء الاحتساب – يُحتسب حضوراً كاملاً'; return r; }
+  if(adj&&['full','mission','leave','excuse'].includes(adj.dk)){ r.kind=adj.dk==='mission'?'مهمة عمل':adj.dk==='leave'?'إجازة':adj.dk==='excuse'?'عذر مقبول':'حضور كامل'; r.note=PR_DAY_KINDS[adj.dk]+(an?' – '+an:''); return r; }
+  if(adj&&adj.dk==='unpaid'){ r.kind='غياب'; r.note='إجازة بدون راتب'+(an?' – '+an:''); return r; }
+  if(adj&&adj.dk==='absent'){ r.kind='غياب'; r.note='غياب'+(an?' – '+an:''); return r; }
+  const pre=adj&&adj.dk==='carry'?'استكمال دوام اليوم السابق'+(an&&an!=='استكمال دوام اليوم السابق'?' – '+an:''):'';
   if(off){ r.kind='إجازة'; if(t.length>1){ r.kind='عمل في يوم راحة'; r.note='بصمة حضور وانصراف في يوم إجازة'+(S.friPay?' – تُحتسب بأجر يوم':'')+' – يُطلب تعهد بعدم التكرار'; if(S.friPay) r.pay=1; r.flag='off'; }
     else if(t.length===1){ r.note='بصمة يوم الإجازة ('+PR_DOWN[r.dow]+') – يُطلب تعهد بعدم التكرار'; r.flag='off'; } return r; }
-  if(!t.length){ r.kind='غياب'; r.note='لا توجد بصمة'; return r; }
-  if(t.length===1){ const nt=t[0]<720?'بصمة حضور فقط':'بصمة انصراف فقط';
-    if(!sep){ r.kind='غياب'; r.note=nt; r.single=1; return r; }
-    r.kind='بصمة واحدة'; r.sg=1; const nts=[nt];
-    if(t[0]<720&&t[0]>=4*60&&t[0]>st){ const l=t[0]-st; r.lateRaw=l; if(l>grace){ r.late=l; nts.push('تأخير '+l+' دقيقة'); } }
-    r.note=nts.join('، '); return r; }
-  const a=t[0], b=t[t.length-1], notes=[]; r.kind='حاضر';
+  if(!t.length){ r.kind='غياب'; r.note=pre||'لا توجد بصمة'; return r; }
+  if(t.length===1){ const nt=t[0]<720?'بصمة حضور فقط':'بصمة انصراف فقط'; r.kind='بصمة واحدة'; r.sg=1; const nts=[nt];
+    if(t[0]<720&&t[0]>=4*60&&t[0]>st){ const l=t[0]-st; r.lateRaw=l; if(l>grace){ r.late=l; r.lateSg=l; nts.push('تأخير '+l+' دقيقة'); } }
+    if(pre) nts.unshift(pre); r.note=nts.join('، '); return r; }
+  const a=t[0], b=t[t.length-1], notes=[]; if(pre) notes.push(pre); r.kind='حاضر';
   if(P.flex){ const need=a+8*60+brk, sh=Math.max(0,need-b); r.earlyRaw=sh; if(sh>grace){ r.early=sh; notes.push('نقص ساعات '+sh+' دقيقة'); } else if(sh) notes.push('نقص '+sh+' دقيقة (ضمن السماحية)'); r.note=notes.join('، '); return r; }
   if(a<4*60){ notes.push('دخول بعد منتصف الليل – يُراجع'); }
   else if(a>st){ const l=a-st; r.lateRaw=l; if(l>grace){ r.late=l; notes.push('تأخير '+l+' دقيقة'); } else notes.push('تأخير '+l+' دقيقة (ضمن السماحية)'); }
   if(b<en){ const l=en-b; r.earlyRaw=l; if(l>grace){ r.early=l; notes.push('خروج مبكر '+l+' دقيقة'); } else notes.push('خروج مبكر '+l+' دقيقة (ضمن السماحية)'); }
-  else if(b>en&&!P.noOt){
-    if(appr){ if(otm>0){ r.ot=otm; notes.push('إضافي معتمد '+otm+' دقيقة (بقاء حتى '+prT(b)+')'); if(b>=1440) notes.push('انصراف بعد منتصف الليل – استكمال دوام اليوم نفسه'); }
-      else { const sd=b-en; if(sd>=(+S.minStay||0)){ r.stay=sd; notes.push('بقاء بعد الدوام '+prHM(sd)+' – لا يُحتسب إضافياً'); } } }
+  else if(b>en&&!P.noOt){ const sd=b-en;
+    if(S.otMode==='approved'){ if(otm>0&&Ms.payOt){ const lim=Math.min(otm,+S.otMax||240,sd,Math.max(0,(Math.max(a,st)+(+S.cap||12)*60+brk)-en)); r.ot=lim; notes.push('إضافي معتمد '+lim+' دقيقة (بقاء حتى '+prT(b)+')'); if(b>=1440) notes.push('انصراف بعد منتصف الليل – استكمال دوام اليوم نفسه'); }
+      else if(sd>=(+S.minStay||0)){ r.stay=sd; notes.push('بقاء بعد الدوام '+prHM(sd)); if(b>=1440) notes.push('انصراف بعد منتصف الليل – استكمال دوام اليوم نفسه'); } }
     else { const cap=Math.max(a,st)+(+S.cap||12)*60+brk, o=Math.min(b,cap)-en; if(o>0){ r.ot=o; notes.push('إضافي '+prHM(o)); } } }
   r.note=notes.join('، '); return r;
 }
-/* نقل بصمة ما بعد منتصف الليل إلى اليوم السابق إذا كان له بصمة واحدة فقط */
-function prCarry(punches,from,to){
+/* نقل بصمة ما بعد منتصف الليل إلى اليوم السابق (تلقائي اختياري) */
+function prCarry(punches,from,to,onlyDates){
   const out={}, ds=Object.keys(punches||{}).sort();
   ds.forEach(d=>{ out[d]=(punches[d]||[]).map(prM).filter(x=>x!=null).sort((a,b)=>a-b); });
-  for(const d of ds){ const v=out[d]; if(!v||!v.length||v[0]>=4*60) continue; if(v.length>1&&v[v.length-1]>=720) continue; const p=prAdd(d,-1); if(p<from||p>to) continue; if(out[p]&&out[p].length===1&&out[p][0]<1440){ out[p].push(v[0]+1440); v.shift(); } }
+  for(const d of ds){ if(onlyDates&&!onlyDates.includes(d)) continue; const v=out[d]; if(!v||!v.length) continue; if(!onlyDates){ if(v[0]>=4*60) continue; if(v.length>1&&v[v.length-1]>=720) continue; }
+    const p=prAdd(d,-1); if(p<from||p>to) continue; if(!out[p]) out[p]=[]; if(onlyDates||(out[p].length===1&&out[p][0]<1440)){ out[p].push(v[0]+1440); v.shift(); } }
+  return out;
+}
+/* مخالفات مواعيد العمل + الجزاءات */
+function prViol(co,e,rg,S,Ms,tdy){
+  const pk=(co.punches||{})[e.code]||{}, from=prAdd(rg.from,-180), ev=[];
+  for(let d=from;d<=rg.to;d=prAdd(d,1)){ const x=prDay(S,e,d,pk[d],null,tdy,0,Ms); if(['فترة سماح','قبل التعيين','قادم'].includes(x.kind)) continue;
+    if(x.kind==='غياب'&&!x.sg) ev.push({date:d,type:'abs',min:0}); else { const m=Math.max(x.late,x.early); if(m>0) ev.push({date:d,type:x.late>=x.early?'late':'early',min:m}); } }
+  const vt=S.vt||PR_VT0, out=[];
+  ev.forEach((v,i)=>{ if(v.date<rg.from) return; const prior=ev.slice(0,i).filter(q=>q.type===v.type&&(new Date(v.date)-new Date(q.date))/864e5<=180).length;
+    const row=v.type==='abs'?vt.find(x=>x.abs||x.k==='abs'):vt.find(x=>x.k===v.type&&v.min<=x.max)||vt.find(x=>!x.abs&&x.k!=='abs'&&v.min<=x.max); if(!row) return; const occ=Math.min(prior+1,row.f.length); out.push({date:v.date,type:v.type,min:v.min,occ,frac:row.f[occ-1],label:row.label}); });
   return out;
 }
 /* موظف في شهر */
 function prEmpCalc(co,e,key,M,tdy){
-  const S=prSet(co), rg=prRange(S,key), P=e.pr||{}, mode=P.mode||'punch', sep=S.singleMode==='separate';
+  const S=prSet(co), Ms=M.set, rg=prRange(S,key), P=e.pr||{}, mode=P.mode||'punch';
   const inp=M.inputs.filter(i=>i.empId===e.id);
   const sum=k=>pr2(inp.filter(i=>i.kind===k).reduce((s,i)=>s+(+i.amount||0),0));
   const gross=(+e.basic||0)+(+e.housing||0)+(+e.transport||0)+(+e.other||0);
   const sal=S.rateBase==='basic'?(+e.basic||0):gross;
-  const r={empId:e.id,code:e.code,name:e.name,dept:e.dept||e.position||'',mode,flex:!!P.flex,excAll:!!P.excAll,sal:gross,ab:0,late:0,early:0,min:0,ot:0,appr:0,stay:0,days:[],adv:sum('adv'),disc:sum('disc'),bonus:sum('bonus'),noReg:sum('noreg'),ins:+P.ins||0,friDays:0,single:0,flags:[],st:e.workStart||S.start,en:e.workEnd||S.end};
-  if(mode==='punch'){
-    const punches=prCarry((co.punches||{})[e.code]||{},rg.from,rg.to);
+  const r={empId:e.id,code:e.code,name:e.name,dept:e.dept||e.position||'',female:e.gender==='F',mode,flex:!!P.flex,amnAbs:inp.some(i=>i.kind==='amnabs'),sal:gross,ab:0,late:0,early:0,lateSg:0,min:0,ot:0,appr:0,stay:0,days:[],adv:sum('adv'),disc:sum('disc'),bonus:sum('bonus'),fixed:sum('fixed'),fixedNote:inp.filter(i=>i.kind==='fixed'&&i.note).map(i=>i.note).join('، '),ins:+P.ins||0,friDays:0,single:0,flags:[],st:e.workStart||S.start,en:e.workEnd||S.end,pens:[],pen:0,penHeld:0,probe:inp.some(i=>i.kind==='probe')};
+  if(PR_COMPUTED.includes(mode)){
+    const carryDates=inp.filter(i=>i.kind==='day'&&i.dk==='carry').map(i=>i.date);
+    let pk=(co.punches||{})[e.code]||{}; pk=S.autoCarry?prCarry(pk,rg.from,rg.to):pk;
+    if(carryDates.length) pk=prCarry(pk,rg.from,rg.to,carryDates);
     for(let d=rg.from;d<=rg.to;d=prAdd(d,1)){
       const a=inp.find(i=>i.kind==='day'&&i.date===d), om=inp.filter(i=>i.kind==='ot'&&i.date===d).reduce((s,i)=>s+(+i.amount||0),0);
-      const x=prDay(S,e,d,punches[d],a&&{dk:a.dk,in:a.in,out:a.out,note:a.note},tdy,om); r.days.push(x);
-      if(x.kind==='غياب') r.ab++; r.late+=x.late; r.early+=x.early; r.ot+=x.ot; r.stay+=x.stay; r.friDays+=x.pay; r.single+=x.sg;
+      const x=prDay(S,e,d,pk[d],a&&{dk:a.dk,in:a.in,out:a.out,note:a.note},tdy,om,Ms); r.days.push(x);
+      if(x.kind==='غياب') r.ab++; r.late+=x.late; r.early+=x.early; r.lateSg+=x.lateSg; r.ot+=x.ot; r.stay+=x.stay; r.friDays+=x.pay; r.single+=x.sg;
     }
     if(S.otMode==='approved'){ r.appr=r.ot; r.ot=r.ot/60; } else r.ot=pr2(r.ot/60);
+    if(Ms.penalties&&S.lawApproved){ r.pens=prViol(co,e,rg,S,Ms,tdy); }
   }
   r.min=r.late+r.early;
   prFin(r,S,sal,M.ovr[e.id]||{});
@@ -8350,30 +8388,33 @@ function prFin(r,S,sal,o){
   r.cmp={}; const g=(k,v)=>{ r.cmp[k]=v; return (o&&o[k]!=null&&o[k]!=='')?(+o[k]):v; };
   r.m={}; Object.keys(o||{}).forEach(k=>{ if(o[k]!=null&&o[k]!=='') r.m[k]=1; });
   r.base=g('base',sal);
-  const d2=r.base/(S.div||30), h2=d2/(S.hrDiv||8); r.dayRate=d2;
+  const d2=r.base/(S.div||30), h2=d2/(S.hrDiv||8); r.dayRate=d2; r.hrRate=h2;
   r.ab=g('ab',r.ab); r.single=g('single',r.single); r.min=g('min',r.min); r.ot=g('ot',r.ot);
-  r.dAb=g('dAb',(r.ab+r.single)*d2+(r.noReg||0)); r.dMin=g('dMin',r.min*h2/60); r.otp=g('otp',r.ot*h2*(+S.otMult||1.5));
+  r.dAb=g('dAb',(r.ab+r.single)*d2-r.lateSg*h2/60+r.fixed); r.dMin=g('dMin',r.min*h2/60); r.otp=g('otp',r.ot*h2*(+S.otMult||1.5));
   r.friPay=g('friPay',r.friDays*d2);
-  r.oth=g('oth',r.adv+r.ins+r.disc);
+  const others=r.dAb+r.dMin+r.adv+r.ins+r.disc;
+  const ok=r.pens.filter(p=>p.frac>0).map(p=>Object.assign(p,{amt:pr2(p.frac*d2),held:p.frac>1&&!r.probe}));
+  const raw=ok.filter(p=>!p.held).reduce((s,p)=>s+p.amt,0); r.penHeld=pr2(ok.filter(p=>p.held).reduce((s,p)=>s+p.amt,0));
+  r.pen=pr2(Math.min(raw,5*d2,Math.max(0,0.5*r.base-others)));
+  r.oth=g('oth',r.adv+r.ins+r.disc+r.pen);
   r.netRaw=g('net',r.base-r.dAb-r.dMin+r.otp+r.friPay+r.bonus-r.oth); r.net=pr2(r.netRaw);
   r.exc=0; return r;
 }
 const prDn=n=>n==1?'يوم واحد':n==2?'يومين':n<=10?n+' أيام':n+' يومًا';
 function prAll(co,key,tdy){
-  const S=prSet(co), M=prMonth(co,key), rg=prRange(S,key), sep=S.singleMode==='separate';
+  const S=prSet(co), M=prMonth(co,key), rg=prRange(S,key), Ms=M.set;
   if(M.locked&&M.snap) return M.snap;
   const rows=co.emps.filter(e=>(e.pr&&e.pr.mode||'punch')!=='excluded'&&e.status!=='منتهي الخدمة'||(e.endDate&&e.endDate>=rg.from&&(e.pr&&e.pr.mode)!=='excluded')).filter(e=>!e.hireDate||e.hireDate<=rg.to)
     .sort((a,b)=>((a.code===''||a.code==null)-(b.code===''||b.code==null))||String(a.code).localeCompare(String(b.code),'en',{numeric:true}));
   const R=rows.map(e=>{ const r=prEmpCalc(co,e,key,M,tdy);
-    r.excRaw=!M.trial?0:(sep?(r.single+(r.excAll?r.ab:0))*r.dayRate:(r.dAb+r.dMin));
-    r.exc=pr2(r.excRaw); r.tot=pr2(r.netRaw+r.excRaw); r.cnt=sep?(r.excAll?r.ab:r.single):0; r.reason=prReason(r,sep); return r; });
-  const T={}; ['sal','ab','single','min','dAb','dMin','ot','otp','oth','net','bonus','friPay','appr','stay'].forEach(k=>T[k]=pr2(R.reduce((s,r)=>s+(+r[k]||0),0)));
-  T.exc=pr2(R.reduce((s,r)=>s+r.excRaw,0)); T.tot=pr2(R.reduce((s,r)=>s+r.netRaw+r.excRaw,0));
-  return {key,rg,rows:R,T,trial:!!M.trial,from:rg.from,to:rg.to};
+    r.excRaw=!Ms.amnesty?0:(r.single*r.dayRate-r.lateSg*r.hrRate/60)+(r.amnAbs?r.ab*r.dayRate:0); if(r.excRaw<0) r.excRaw=0;
+    r.exc=pr2(r.excRaw); r.tot=pr2(r.netRaw+r.excRaw); r.cnt=Ms.amnesty?(r.single+(r.amnAbs?r.ab:0)):0; r.reason=prReason(r); return r; });
+  const T={}; ['sal','ab','single','min','dAb','dMin','ot','otp','oth','net','bonus','friPay','appr','stay','pen'].forEach(k=>T[k]=pr2(R.reduce((s,r)=>s+(+r[k]||0),0)));
+  T.exc=pr2(R.reduce((s,r)=>s+r.excRaw,0)); T.tot=pr2(R.reduce((s,r)=>s+r.netRaw+r.excRaw,0)); T.cnt=R.reduce((s,r)=>s+r.cnt,0);
+  return {key,rg,rows:R,T,amnesty:!!Ms.amnesty,from:rg.from,to:rg.to};
 }
-function prReason(r,sep){ const p=[];
-  if(sep){ if(r.excAll&&r.ab) return 'غياب '+prDn(r.ab)+' (لم يسجّل أي بصمة)'; if(r.single) return 'بصمة واحدة في '+prDn(r.single); return ''; }
-  if(r.ab) p.push('غياب '+r.ab+(r.ab>10?' يومًا':' أيام')); if(r.late) p.push('تأخير '+r.late+' دقيقة'); if(r.early) p.push((r.flex?'نقص ساعات ':'خروج مبكر ')+r.early+' دقيقة'); return p.join('، '); }
+function prReason(r){ const p=[]; if(r.amnAbs&&r.ab) p.push('غياب '+prDn(r.ab)+' (لم يسجّل أي بصمة)'); if(r.single) p.push('بصمة واحدة في '+prDn(r.single)); return p.join('، '); }
+
 
 /* ---------- مكتبات خارجية (تحميل عند الحاجة) ---------- */
 const PR_LIBS={xlsx:['https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',()=>window.XLSX],h2c:['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',()=>window.html2canvas],pdf:['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',()=>window.jspdf]};
@@ -8395,63 +8436,69 @@ function hrPr(co){
 }
 /* ---------- المسير ---------- */
 function prSheet(co,k){
-  const M=prMonth(co,k), A=prAll(co,k,today()), S=prSet(co);
-  const rows=A.rows.map((r,i)=>`<tr class="${r.mode!=='punch'?'':''}"><td>${i+1}</td><td><b>${hE(r.name)}</b><br><small>${hE(r.dept)}${r.mode!=='punch'?' · '+PR_MODES[r.mode]:''}</small></td><td>${prF(r.base)}</td><td>${r.ab||'—'}</td><td>${r.dAb?prF(r.dAb):'—'}</td><td>${r.min||'—'}</td><td>${r.dMin?prF(r.dMin):'—'}</td><td>${r.ot||'—'}</td><td>${r.otp?prF(r.otp):'—'}</td><td>${r.oth?prF(r.oth):'—'}</td><td><b>${prF(r.net)}</b></td></tr>`).join('');
+  const M=prMonth(co,k), A=prAll(co,k,today()), S=prSet(co), Ms=M.set;
+  const rows=A.rows.map((r,i)=>`<tr><td>${i+1}</td><td><b>${hE(r.name)}</b><br><small>${hE(r.dept)}${r.mode!=='punch'?' · '+hE(PR_MODES[r.mode]||''):''}</small></td><td>${prF(r.base)}</td><td>${r.ab||'—'}</td><td>${r.single||'—'}</td><td>${r.dAb?prF(r.dAb):'—'}</td><td>${r.min||'—'}</td><td>${r.dMin?prF(r.dMin):'—'}</td><td>${r.appr||'—'}</td><td>${r.otp?prF(r.otp):'—'}</td><td>${r.oth?prF(r.oth):'—'}</td><td><b>${prF(r.net)}</b></td></tr>`).join('');
   const outs=Object.keys(PR_OUTS).map(o=>`<label class="pr-chk"><input type="checkbox" ${M.outs[o]?'checked':''} onchange="prOut('${o}',this.checked)"> ${PR_OUTS[o]}</label>`).join('');
   const hasP=co.emps.some(e=>(co.punches||{})[e.code]);
-  return `<div class="hr-box"><div class="filter-bar"><label class="pr-chk"><input type="checkbox" ${M.trial?'checked':''} onchange="prTrial(this.checked)"> شهر تجريبي (خصومات الحضور تظهر في المسير وتُصرف استثنائيًا بعد توقيع تعهد)</label></div>
-  <div class="pr-outs">${outs}</div>
+  const ck=(k2,l,dis)=>`<label class="pr-chk" ${dis?'style="opacity:.5"':''}><input type="checkbox" ${Ms[k2]?'checked':''} ${dis?'disabled':''} onchange="prMset('${k2}',this.checked)"> ${l}</label>`;
+  return `<div class="hr-box"><h3>إعدادات هذا الشهر</h3><div class="filter-bar"><label class="pr-chk">بدء الاحتساب الفعلي <input type="date" value="${hE(Ms.calcFrom||'')}" onchange="prMset('calcFrom',this.value)"></label><button class="btn btn-glass btn-sm" onclick="prCopyMonth()">نسخ إعدادات الشهر السابق</button></div>
+  <div class="pr-outs">${ck('amnesty','العفو عن البصمة الواحدة (يُخصم اليوم في المسير وتُصرف قيمته في كشف العفو)')}${ck('payOt','صرف الإضافي هذا الشهر')}${ck('penalties','تطبيق جزاءات اللائحة'+(S.lawApproved?'':' (معطّل: اللائحة غير معتمدة)'),!S.lawApproved)}</div></div>
+  <div class="hr-box"><div class="pr-outs">${outs}</div>
   <div class="filter-bar"><button class="btn btn-filled" onclick="prOpen()">🖨 فتح المحرر والتصدير</button>${M.locked?`<button class="btn btn-glass" onclick="prUnlock()">🔓 فك الاعتماد</button>`:`<button class="btn btn-glass" onclick="prLock()">🔒 اعتماد وقفل الشهر</button>`}</div></div>
   ${hasP?'':'<div class="empty-note">لا توجد بصمات مستوردة بعد — افتح «استيراد البصمة» وارفع ملف إكسل BioTime.</div>'}
-  <div class="hr-scroll"><table class="hr-tbl"><thead><tr><th>م</th><th>الاسم</th><th>الراتب</th><th>غياب</th><th>خصم الغياب</th><th>دقائق</th><th>خصم التأخير</th><th>إضافي (س)</th><th>أجر الإضافي</th><th>سلف/تأمينات/تأديبي</th><th>الصافي</th></tr></thead><tbody>${rows||'<tr><td colspan="11">لا موظفين — أضفهم من تبويب «الموظفون».</td></tr>'}</tbody>
-  <tfoot><tr><td colspan="2">الإجمالي</td><td>${prF(A.T.sal)}</td><td>${A.T.ab}</td><td>${prF(A.T.dAb)}</td><td>${A.T.min}</td><td>${prF(A.T.dMin)}</td><td>${A.T.ot}</td><td>${prF(A.T.otp)}</td><td>${prF(A.T.oth)}</td><td>${prF(A.T.net)}</td></tr></tfoot></table></div>
-  ${M.trial?`<div class="hr-note">المبالغ الاستثنائية: <b>${prF(A.T.exc)}</b> ر.س — إجمالي الصرف: <b>${prF(A.T.tot)}</b> ر.س</div>`:''}`;
+  <div class="hr-scroll"><table class="hr-tbl"><thead><tr><th>م</th><th>الاسم</th><th>الراتب</th><th>غياب</th><th>بصمة واحدة</th><th>خصم الغياب</th><th>دقائق التأخير</th><th>خصم التأخير</th><th>إضافي معتمد (د)</th><th>أجر الإضافي</th><th>سلف/تأمينات/تأديبي</th><th>الصافي</th></tr></thead><tbody>${rows||'<tr><td colspan="12">لا موظفين — أضفهم من تبويب «الموظفون».</td></tr>'}</tbody>
+  <tfoot><tr><td colspan="2">الإجمالي</td><td>${prF(A.T.sal)}</td><td>${A.T.ab}</td><td>${A.T.single}</td><td>${prF(A.T.dAb)}</td><td>${A.T.min}</td><td>${prF(A.T.dMin)}</td><td>${A.T.appr}</td><td>${prF(A.T.otp)}</td><td>${prF(A.T.oth)}</td><td>${prF(A.T.net)}</td></tr></tfoot></table></div>
+  ${Ms.amnesty?`<div class="hr-note">مبلغ العفو: <b>${prF(A.T.exc)}</b> ر.س — إجمالي الصرف: <b>${prF(A.T.tot)}</b> ر.س</div>`:''}`;
 }
 function prOut(o,v){ const M=prMonth(prCo(),PRU.key); M.outs[o]=v; hSave(); }
-function prTrial(v){ const co=prCo(), M=prMonth(co,PRU.key); if(prGuard(M)){ hrRender(); return; } M.trial=v; prLog(M,'شهر تجريبي: '+(v?'مفعّل':'معطّل')); hSave(); hrRender(); }
+function prMset(k,v){ const co=prCo(), M=prMonth(co,PRU.key); if(prGuard(M)){ hrRender(); return; } M.set[k]=v; prLog(M,'إعداد الشهر «'+k+'»: '+v); hSave(); hrRender(); }
+function prCopyMonth(){ const co=prCo(), k=PRU.key, M=prMonth(co,k); if(prGuard(M)) return; const pk=prKeyAdd(k,-1), P=co.pr.months[pk]; if(!P){ _showToast('لا توجد إعدادات للشهر السابق','error'); return; }
+  M.set=Object.assign({},P.set,{calcFrom:''}); P.inputs.filter(i=>['fixed','amnabs'].includes(i.kind)).forEach(i=>{ if(!M.inputs.some(x=>x.empId===i.empId&&x.kind===i.kind)) M.inputs.push(Object.assign({},i,{id:uid()})); });
+  prLog(M,'نسخ إعدادات '+prMonthName(pk)); hSave(); hrRender(); _showToast('تم النسخ','success'); }
 function prLock(){ const co=prCo(), k=PRU.key, M=prMonth(co,k); _showConfirm('اعتماد وقفل '+prMonthName(k)+'؟ ستُحفظ الأرقام كنسخة ثابتة ولا يمكن التعديل حتى فك الاعتماد.',{confirmLabel:'اعتماد'}).then(ok=>{ if(!ok) return; M.snap=null; M.locked=false; const A=prAll(co,k,today()); M.snap=JSON.parse(JSON.stringify(A)); M.locked=true; prLog(M,'اعتماد وقفل الشهر'); hSave(); hrRender(); _showToast('تم الاعتماد والقفل','success'); }); }
 function prUnlock(){ const co=prCo(), M=prMonth(co,PRU.key); _showConfirm('فك اعتماد الشهر؟ ستعود الأرقام للحساب الحي.',{confirmLabel:'فك'}).then(ok=>{ if(!ok) return; M.locked=false; M.snap=null; prLog(M,'فك الاعتماد'); hSave(); hrRender(); }); }
 /* ---------- مدخلات الشهر ---------- */
 function prInName(co,id){ const e=co.emps.find(x=>x.id===id); return e?e.name:'—'; }
 function prInputs(co,k){
-  const M=prMonth(co,k), S=prSet(co), rg=prRange(S,k);
+  const M=prMonth(co,k);
   const btn=Object.keys(PR_IN_KINDS).map(a=>`<button class="btn btn-glass btn-sm" onclick="prInForm('${a}')">+ ${PR_IN_KINDS[a]}</button>`).join('');
   const rows=M.inputs.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')).map(i=>`<tr onclick="prInForm('${i.kind}','${i.id}')"><td>${hE(PR_IN_KINDS[i.kind])}</td><td>${hE(prInName(co,i.empId))}</td><td>${i.date?hDate(i.date):'—'}</td><td>${i.kind==='day'?hE(PR_DAY_KINDS[i.dk]||''):(i.amount?(i.kind==='ot'?i.amount+' د':prF(i.amount)):'—')}</td><td>${hE(i.note||'')}${i.kind==='day'&&i.dk==='times'?` (${hE(i.in||'')} – ${hE(i.out||'')})`:''}</td></tr>`).join('');
   return `<div class="hr-box"><h3>مدخلات ${hE(prMonthName(k))}</h3><div class="filter-bar">${btn}</div>${rows?`<div class="hr-scroll"><table class="hr-tbl"><thead><tr><th>النوع</th><th>الموظف</th><th>التاريخ</th><th>المبلغ / الإجراء</th><th>ملاحظة</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="empty-note">لا مدخلات لهذا الشهر.</div>'}</div>`;
 }
 function prInForm(kind,id){
   const co=prCo(), k=PRU.key, M=prMonth(co,k); if(prGuard(M)) return; const S=prSet(co), rg=prRange(S,k);
-  const ex=id?M.inputs.find(x=>x.id===id):null, v=ex||{kind,empId:'',date:kind==='day'||kind==='warn'?rg.from:'',dk:'full'};
+  const ex=id?M.inputs.find(x=>x.id===id):null, v=ex||{kind,empId:'',date:['day','warn','ot'].includes(kind)?rg.from:'',dk:'full'};
   const f=[{k:'empId',label:'الموظف',type:'select',opts:co.emps.map(e=>[e.id,(e.code?e.code+' — ':'')+e.name]),req:true,full:true}];
-  if(kind==='day'){ f.push({k:'date',label:'التاريخ',type:'date',req:true},{k:'dk',label:'الإجراء',type:'select',opts:hSel(Object.entries(PR_DAY_KINDS))},{k:'in',label:'وقت الدخول (HH:MM)',ph:'08:00'},{k:'out',label:'وقت الخروج (HH:MM)',ph:'17:00'}); }
+  if(kind==='day'){ f.push({k:'date',label:'التاريخ',type:'date',req:true},{k:'dk',label:'الإجراء',type:'select',opts:hSel(Object.entries(PR_DAY_KINDS))},{k:'in',label:'وقت الدخول (HH:MM) — للتصحيح فقط',ph:'08:00'},{k:'out',label:'وقت الخروج (HH:MM) — للتصحيح فقط',ph:'17:00'}); }
   else if(kind==='warn'){ f.push({k:'date',label:'التاريخ',type:'date'}); }
   else if(kind==='ot'){ f.push({k:'date',label:'تاريخ العمل الإضافي المعتمد',type:'date',req:true},{k:'amount',label:'المدة المعتمدة (بالدقائق)',type:'number',req:true}); }
+  else if(['amnabs','probe'].includes(kind)){ }
   else f.push({k:'amount',label:'المبلغ (ر.س)',type:'number',req:true});
-  f.push({k:'note',label:kind==='warn'?'نص المخالفة / السبب':'ملاحظة / سبب',type:'textarea',full:true,mic:true});
+  f.push({k:'note',label:kind==='warn'?'نص المخالفة / السبب':'ملاحظة (تظهر في السجل والتعهد)',type:'textarea',full:true,mic:true});
   plnForm({title:(ex?'تعديل ':'')+PR_IN_KINDS[kind],values:v,fields:f,
     onSave:o=>{ if(kind==='day'&&o.dk==='times'&&prM(o.in)==null){ _showToast('أدخل وقت الدخول','error'); return; } const d=Object.assign(ex||{id:uid(),kind},o); if(d.amount!=null) d.amount=+d.amount||0; if(!ex) M.inputs.push(d);
-      prLog(M,(ex?'تعديل ':'إضافة ')+PR_IN_KINDS[kind]+' — '+prInName(co,d.empId)+(d.amount?' '+d.amount:'')); hSave(); hrRender(); _showToast('تم الحفظ','success'); },
+      prLog(M,(ex?'تعديل ':'إضافة ')+PR_IN_KINDS[kind]+' — '+prInName(co,d.empId)+(d.amount?' '+d.amount:'')+(d.note?' ('+d.note+')':'')); hSave(); hrRender(); _showToast('تم الحفظ','success'); },
     onDelete:ex?()=>{ M.inputs=M.inputs.filter(x=>x.id!==ex.id); prLog(M,'حذف '+PR_IN_KINDS[kind]+' — '+prInName(co,ex.empId)); hSave(); hrRender(); }:null});
 }
 /* ---------- الموظفون ---------- */
 function prEmpsTab(co){
   const rows=co.emps.slice().sort((a,b)=>String(a.code).localeCompare(String(b.code),'en',{numeric:true})).map(e=>{ const P=e.pr||{}, g=(+e.basic||0)+(+e.housing||0)+(+e.transport||0)+(+e.other||0);
-    return `<tr onclick="prEmpForm('${e.id}')"><td>${hE(e.code||'—')}</td><td><b>${hE(e.name)}</b><br><small>${hE(e.dept||e.position||'')}</small></td><td>${prF(e.basic)}</td><td>${prF(g-(+e.basic||0))}</td><td>${P.ins?prF(P.ins):'—'}</td><td>${hE(PR_MODES[P.mode||'punch'])}${P.flex?' · دخول مبكر':''}${P.noOt?' · بلا إضافي':''}</td><td>${hE(P.note||'')}</td></tr>`; }).join('');
-  return `<div class="filter-bar"><button class="btn btn-filled btn-sm" onclick="prEmpForm()">+ موظف</button></div>${rows?`<div class="hr-scroll"><table class="hr-tbl"><thead><tr><th>رمز البصمة</th><th>الاسم</th><th>الأساسي</th><th>البدلات</th><th>تأمينات شهرية</th><th>حالة الحضور</th><th>ملاحظة ثابتة</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="empty-note">لا موظفين لهذه الشركة.</div>'}`;
+    return `<tr onclick="prEmpForm('${e.id}')"><td>${hE(e.code||'—')}</td><td><b>${hE(e.name)}</b><br><small>${hE(e.dept||e.position||'')}</small></td><td>${prF(e.basic)}</td><td>${prF(g-(+e.basic||0))}</td><td>${P.ins?prF(P.ins):'—'}</td><td>${hE(PR_MODES[P.mode||'punch'])}${e.workStart?' · دوام '+hE(e.workStart)+'–'+hE(e.workEnd||''):''}${P.flex?' · دخول مبكر':''}${P.noOt?' · بلا إضافي':''}</td><td>${hE(P.note||'')}</td></tr>`; }).join('');
+  return `<div class="filter-bar"><button class="btn btn-filled btn-sm" onclick="prEmpForm()">+ موظف</button></div>${rows?`<div class="hr-scroll"><table class="hr-tbl"><thead><tr><th>رمز البصمة</th><th>الاسم</th><th>الأساسي</th><th>البدلات</th><th>تأمينات شهرية</th><th>نمط العمل</th><th>ملاحظة ثابتة</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="empty-note">لا موظفين لهذه الشركة.</div>'}`;
 }
 function prEmpForm(id){
-  const co=prCo(), ex=id?co.emps.find(e=>e.id===id):null; if(!ex&&false) return;
-  const P=(ex&&ex.pr)||{}, v=Object.assign({},ex||{status:'على رأس العمل'},{mode:P.mode||'punch',ins:P.ins||'',note:P.note||'',exc:P.flex?'flex':(P.noOt?'noot':''),excAll:P.excAll?'1':''});
+  const co=prCo(), ex=id?co.emps.find(e=>e.id===id):null;
+  const P=(ex&&ex.pr)||{}, v=Object.assign({},ex||{status:'على رأس العمل'},{mode:P.mode||'punch',ins:P.ins||'',note:P.note||'',exc:P.flex?'flex':(P.noOt?'noot':''),gender:(ex&&ex.gender)||'M'});
   plnForm({title:ex?'تعديل موظف':'موظف جديد',values:v,wide:true,fields:[
     {k:'code',label:'رقم البصمة (اختياري)'},{k:'name',label:'الاسم',req:true},{k:'dept',label:'القسم / الوظيفة'},
     {k:'basic',label:'الراتب الأساسي',type:'number'},{k:'housing',label:'بدل السكن',type:'number'},{k:'transport',label:'بدل النقل',type:'number'},{k:'other',label:'بدلات أخرى',type:'number'},{k:'ins',label:'التأمينات الشهرية (ر.س)',type:'number'},
-    {k:'mode',label:'حالة الحضور',type:'select',opts:hSel(Object.entries(PR_MODES))},{k:'exc',label:'استثناء الاحتساب',type:'select',opts:hSel([['','لا يوجد'],['flex','تُحسب ساعاته من دخوله المبكر (8 ساعات) بلا إضافي'],['noot','بلا إضافي']])},
-    {k:'workStart',label:'دوام خاص: البداية (اختياري)',ph:'07:00'},{k:'workEnd',label:'دوام خاص: النهاية (اختياري)',ph:'16:00'},{k:'excAll',label:'غياب هذا الموظف يُصرف استثنائيًا (شهر تجريبي)',type:'select',opts:hSel([['','لا'],['1','نعم']])},
+    {k:'mode',label:'نمط العمل',type:'select',opts:hSel(Object.entries(PR_MODES))},{k:'gender',label:'الجنس (لصياغة التعهد)',type:'select',opts:hSel([['M','ذكر'],['F','أنثى']])},{k:'exc',label:'استثناء الاحتساب',type:'select',opts:hSel([['','لا يوجد'],['flex','تُحسب ساعاته من دخوله المبكر (8 ساعات) بلا إضافي'],['noot','بلا إضافي']])},
+    {k:'workStart',label:'دوام خاص: البداية (اختياري)',ph:'07:00'},{k:'workEnd',label:'دوام خاص: النهاية (اختياري)',ph:'16:00'},
     {k:'hireDate',label:'تاريخ المباشرة (اختياري)',type:'date'},{k:'endDate',label:'تاريخ انتهاء الخدمة (اختياري)',type:'date'},
     {k:'note',label:'ملاحظة إدارية ثابتة',type:'textarea',full:true}],
     onSave:o=>{ if(o.code&&co.emps.some(e=>e.code===o.code&&e.id!==(ex&&ex.id))){ _showToast('رقم البصمة مستخدم','error'); return; }
-      const d=Object.assign(ex||{id:uid(),status:'على رأس العمل',housing:0,transport:0,other:0},{code:o.code||'',name:o.name,dept:o.dept,workStart:o.workStart||'',workEnd:o.workEnd||'',hireDate:o.hireDate||'',endDate:o.endDate||''});
-      ['basic','housing','transport','other'].forEach(x=>d[x]=+o[x]||0); d.pr={mode:o.mode||'punch',ins:+o.ins||0,note:o.note||'',flex:o.exc==='flex',noOt:o.exc==='noot'||o.exc==='flex',excAll:o.excAll==='1'};
+      const d=Object.assign(ex||{id:uid(),status:'على رأس العمل',housing:0,transport:0,other:0},{code:o.code||'',name:o.name,dept:o.dept,gender:o.gender||'M',workStart:o.workStart||'',workEnd:o.workEnd||'',hireDate:o.hireDate||'',endDate:o.endDate||''});
+      ['basic','housing','transport','other'].forEach(x=>d[x]=+o[x]||0); d.pr=Object.assign(d.pr||{},{mode:o.mode||'punch',ins:+o.ins||0,note:o.note||'',flex:o.exc==='flex',noOt:o.exc==='noot'||o.exc==='flex'});
       if(!ex) co.emps.push(d); hSave(); hrRender(); _showToast('تم الحفظ','success'); },
     onDelete:ex?()=>_showConfirm('حذف الموظف؟',{destructive:true,confirmLabel:'حذف'}).then(ok=>{ if(!ok) return; co.emps=co.emps.filter(e=>e.id!==ex.id); hSave(); hrRender(); }):null});
 }
@@ -8501,25 +8548,35 @@ function prImportTab(co){
 /* ---------- الإعدادات ---------- */
 function prCfgTab(co){
   const S=prSet(co); const kv=(l,v)=>`<div class="hr-kv"><span>${l}</span><b>${hE(v)}</b></div>`;
-  return `<div class="hr-box"><h3>⚙️ إعدادات ${hE(co.name)} للرواتب</h3><div class="hr-grid">${kv('الدوام',S.start+' – '+S.end)}${kv('الاستراحة (غير محسوبة)',S.brk+' د')}${kv('أيام الإجازة',S.off.map(d=>PR_DOWN[d]).join('، ')||'—')}${kv('الدورة','من يوم '+S.cycle)}${kv('بدء الاحتساب الفعلي',S.calcFrom?hDate(S.calcFrom):'من أول الدورة')}${kv('سماحية التأخير والخروج',S.grace+' د (تتجاوزها فيُخصم كاملًا)')}${kv('حد ساعات اليوم',S.cap+' ساعة')}${kv('معامل الإضافي',S.otMult)}${kv('أجر اليوم','الراتب ÷ '+S.div)}${kv('أجر الساعة','أجر اليوم ÷ '+S.hrDiv)}${kv('أساس أجر اليوم',S.rateBase==='basic'?'الأساسي فقط':'الأساسي + البدلات')}${kv('عمل يوم الراحة',S.friPay?'يُحتسب بأجر يوم':'ملاحظة فقط')}${kv('البصمة الواحدة',S.singleMode==='separate'?'يوم مستقل يُخصم ويُصرف استثنائيًا في الشهر التجريبي':'تُحتسب غيابًا')}${kv('العمل الإضافي',S.otMode==='approved'?'بالاعتماد فقط (البقاء ≥ '+S.minStay+' د لا يُحتسب)':'آلي بعد نهاية الدوام')}</div>
-  <div class="filter-bar"><button class="btn btn-filled btn-sm" onclick="prCfgForm()">تعديل الإعدادات</button><button class="btn btn-glass btn-sm" onclick="prTplForm()">قوالب النصوص (تعهد / إنذار)</button><button class="btn btn-glass btn-sm" onclick="prBrandForm()">الشعار والتذييل والخط</button></div></div>`;
+  return `<div class="hr-box"><h3>⚙️ إعدادات ${hE(co.name)} للرواتب</h3><div class="hr-grid">${kv('الدوام',S.start+' – '+S.end)}${kv('الاستراحة (غير محسوبة)',S.brk+' د')}${kv('أيام الإجازة',S.off.map(d=>PR_DOWN[d]).join('، ')||'—')}${kv('الدورة','من يوم '+S.cycle)}${kv('سماحية التأخير والخروج المبكر',S.grace+' د (من تعداها يُخصم كامل المدة)')}${kv('أجر اليوم','الراتب ÷ '+S.div)}${kv('أجر الساعة','أجر اليوم ÷ '+S.hrDiv)}${kv('أساس أجر اليوم',S.rateBase==='basic'?'الأساسي فقط':'الأساسي + البدلات')}${kv('معامل الإضافي',S.otMult)}${kv('أقصى إضافي يوميًا',S.otMax+' د')}${kv('أقل بقاء يُسجَّل',S.minStay+' د')}${kv('لائحة تنظيم العمل معتمدة على قوى؟',S.lawApproved?'نعم':'لا')}${kv('بصمة يوم الجمعة',S.friPay?'تُحتسب بأجر يوم':'ملاحظة تعهد فقط')}</div>
+  <div class="filter-bar"><button class="btn btn-filled btn-sm" onclick="prCfgForm()">تعديل الإعدادات</button><button class="btn btn-glass btn-sm" onclick="prTplForm()">قوالب النصوص</button><button class="btn btn-glass btn-sm" onclick="prVtForm()">جدول المخالفات والجزاءات</button><button class="btn btn-glass btn-sm" onclick="prBrandForm()">الشعار والتذييل والخط</button></div></div>`;
 }
 function prCfgForm(){
-  const co=prCo(), S=prSet(co), v=Object.assign({},S,{off:S.off.join(','),friPay:S.friPay?'1':'0'});
+  const co=prCo(), S=prSet(co), v=Object.assign({},S,{off:S.off.join(','),friPay:S.friPay?'1':'0',lawApproved:S.lawApproved?'1':'0',autoCarry:S.autoCarry?'1':'0'});
   plnForm({title:'إعدادات الرواتب',values:v,wide:true,fields:[
     {k:'start',label:'بداية الدوام',ph:'08:00'},{k:'end',label:'نهاية الدوام',ph:'17:00'},{k:'brk',label:'الاستراحة غير المحسوبة (دقيقة)',type:'number'},{k:'off',label:'أيام الإجازة (0=الأحد … 5=الجمعة، مفصولة بفاصلة)',ph:'5'},
-    {k:'cycle',label:'يوم بداية الدورة',type:'number'},{k:'calcFrom',label:'تاريخ بدء الاحتساب الفعلي (قبله حضور كامل)',type:'date'},{k:'grace',label:'سماحية التأخير والخروج المبكر (دقيقة)',type:'number'},{k:'cap',label:'الحد الأعلى لساعات اليوم',type:'number'},
-    {k:'otMult',label:'معامل أجر الإضافي',type:'number'},{k:'div',label:'أجر اليوم = الراتب ÷',type:'number'},{k:'hrDiv',label:'أجر الساعة = أجر اليوم ÷',type:'number'},{k:'rateBase',label:'أساس أجر اليوم',type:'select',opts:hSel([['total','الأساسي + البدلات'],['basic','الأساسي فقط']])},
-    {k:'friPay',label:'حضور وانصراف في يوم الراحة',type:'select',opts:hSel([['1','يُحتسب بأجر يوم'],['0','ملاحظة فقط']])},
-    {k:'singleMode',label:'يوم ببصمة واحدة',type:'select',opts:hSel([['separate','يوم مستقل: يُخصم ويُصرف استثنائيًا في الشهر التجريبي'],['absent','يُحتسب غيابًا']])},{k:'otMode',label:'العمل الإضافي',type:'select',opts:hSel([['approved','بالاعتماد فقط (من مدخلات الشهر)'],['auto','آلي بعد نهاية الدوام']])},{k:'minStay',label:'أقل بقاء بعد الدوام يُسجَّل (دقيقة)',type:'number'}],
+    {k:'cycle',label:'يوم بداية الدورة',type:'number'},{k:'grace',label:'سماحية التأخير والخروج المبكر (دقيقة)',type:'number'},{k:'div',label:'أجر اليوم = الراتب ÷',type:'number'},{k:'hrDiv',label:'أجر الساعة = أجر اليوم ÷',type:'number'},
+    {k:'rateBase',label:'أساس أجر اليوم',type:'select',opts:hSel([['total','الأساسي + البدلات'],['basic','الأساسي فقط']])},{k:'otMult',label:'معامل أجر الإضافي',type:'number'},{k:'otMax',label:'أقصى إضافي في اليوم (دقيقة)',type:'number'},{k:'cap',label:'أقصى ساعات في اليوم',type:'number'},
+    {k:'otMode',label:'العمل الإضافي',type:'select',opts:hSel([['approved','بالاعتماد فقط (تكليف معتمد)'],['auto','آلي بعد نهاية الدوام']])},{k:'minStay',label:'أقل بقاء بعد الدوام يُسجَّل (دقيقة)',type:'number'},
+    {k:'lawApproved',label:'لائحة تنظيم العمل معتمدة على قوى؟',type:'select',opts:hSel([['0','لا'],['1','نعم']])},{k:'friPay',label:'حضور وانصراف في يوم الراحة',type:'select',opts:hSel([['0','ملاحظة تعهد فقط'],['1','يُحتسب بأجر يوم']])},
+    {k:'autoCarry',label:'نقل بصمة ما بعد منتصف الليل تلقائيًا',type:'select',opts:hSel([['0','لا (يدويًا من مدخلات الشهر)'],['1','نعم']])}],
     onSave:o=>{ const t=prM(o.start),u=prM(o.end); if(t==null||u==null){ _showToast('صيغة وقت الدوام غير صحيحة','error'); return; }
-      Object.assign(S,{start:o.start,end:o.end,brk:+o.brk||0,off:String(o.off||'').split(/[,،\s]+/).filter(x=>x!=='').map(Number).filter(x=>x>=0&&x<=6),cycle:Math.min(28,Math.max(1,+o.cycle||27)),calcFrom:o.calcFrom||'',grace:+o.grace||0,cap:+o.cap||12,otMult:+o.otMult||1.5,div:+o.div||30,hrDiv:+o.hrDiv||8,rateBase:o.rateBase,friPay:o.friPay==='1',singleMode:o.singleMode,otMode:o.otMode,minStay:+o.minStay||0});
+      Object.assign(S,{start:o.start,end:o.end,brk:+o.brk||0,off:String(o.off||'').split(/[,،\s]+/).filter(x=>x!=='').map(Number).filter(x=>x>=0&&x<=6),cycle:Math.min(28,Math.max(1,+o.cycle||27)),grace:+o.grace||0,cap:+o.cap||12,otMult:+o.otMult||1.5,otMax:+o.otMax||240,div:+o.div||30,hrDiv:+o.hrDiv||8,rateBase:o.rateBase,otMode:o.otMode,minStay:+o.minStay||0,lawApproved:o.lawApproved==='1',friPay:o.friPay==='1',autoCarry:o.autoCarry==='1'});
       hSave(); hrRender(); _showToast('تم الحفظ','success'); }});
 }
 function prTplForm(){
   const co=prCo(), S=prSet(co);
-  plnForm({title:'قوالب النصوص',values:S.tpl,wide:true,fields:[{k:'pledge',label:'نص التعهد — المتغيرات: {الاسم} {القسم} {الشهر} {الفترة} {الوقائع} {فقرة_الصرف} {الدوام} {المبلغ} {السبب} {الدورة_القادمة}',type:'textarea',rows:9,full:true},{k:'pledgeExc',label:'فقرة الصرف الاستثنائي (تُضاف عند وجود مبلغ استثنائي)',type:'textarea',rows:3,full:true},{k:'pledgeRemote',label:'نص تعهد العمل عن بُعد (عند خصم عدم التسجيل)',type:'textarea',rows:5,full:true},{k:'note',label:'نص تعهد بصمة يوم الراحة',type:'textarea',rows:3,full:true},{k:'warn',label:'نص الإنذار / لفت النظر',type:'textarea',rows:6,full:true}],
+  plnForm({title:'قوالب النصوص',values:S.tpl,wide:true,fields:[
+    {k:'pledge',label:'نص التعهد — المتغيرات: {الموظف} {الاسم} {القسم} {الشهر} {الفترة} {الوقائع} {فقرة_العفو} {الدوام} {متاحا} {الدورة_القادمة}',type:'textarea',rows:9,full:true},
+    {k:'pledgeExc',label:'فقرة العفو (البصمة الواحدة) — {المبلغ}',type:'textarea',rows:3,full:true},{k:'pledgeExcAbs',label:'فقرة العفو (الغياب الكامل) — {المبلغ}',type:'textarea',rows:3,full:true},
+    {k:'pledgeRemote',label:'نص تعهد العمل عن بُعد (عند وجود خصم ثابت)',type:'textarea',rows:6,full:true},{k:'note',label:'نص تعهد بصمة يوم الراحة',type:'textarea',rows:3,full:true},
+    {k:'otRules',label:'ملاحظات نموذج الإضافي — {أقل_بقاء} {الحد_الأعلى}',type:'textarea',rows:4,full:true},{k:'proc',label:'ورقة إجراءات التطبيق',type:'textarea',rows:8,full:true},{k:'warn',label:'نص الإنذار / لفت النظر',type:'textarea',rows:6,full:true}],
     onSave:o=>{ S.tpl=Object.assign(S.tpl,o); hSave(); _showToast('تم حفظ القوالب','success'); }});
+}
+function prVtForm(){
+  const co=prCo(), S=prSet(co), kn={late:'تأخر',early:'انصراف',abs:'غياب'}, txt=S.vt.map(r=>[r.label,kn[r.k||(r.abs?'abs':'late')],r.abs||r.k==='abs'?'-':r.max>=1e9?'∞':r.max,r.f.join(',')].join(' | ')).join('\n');
+  plnForm({title:'جدول الجزاءات المطبَّق في الحساب',values:{vt:txt},wide:true,fields:[{k:'vt',label:'سطر لكل درجة: الوصف | النوع (تأخر/انصراف/غياب) | الحد الأقصى بالدقائق (أو ∞ أو -) | مضاعفات أجر اليوم للمرة الأولى والثانية والثالثة والرابعة (0 = إنذار كتابي). القيم الافتراضية من النموذج الموحد — راجع لائحتك المعتمدة.',type:'textarea',rows:9,full:true}],
+    onSave:o=>{ const kk={'تأخر':'late','انصراف':'early','غياب':'abs'}; const rows=String(o.vt||'').split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(a=>a.length>=4&&a[0]).map(a=>{ const k=kk[a[1]]||'late'; return {label:a[0],k,abs:k==='abs'?1:undefined,max:k==='abs'?undefined:(a[2]==='∞'?1e9:+a[2]||0),f:a[3].split(/[,،]/).map(x=>+x||0)}; }); if(!rows.length){ _showToast('الجدول فارغ','error'); return; } S.vt=rows; hSave(); _showToast('تم الحفظ','success'); }});
 }
 function prBrandForm(){
   const co=prCo(), S=prSet(co);
@@ -8529,6 +8586,7 @@ function prBrandForm(){
 }
 function prLogoFile(inp){ const f=inp.files[0]; if(!f) return; if(f.size>400000){ _showToast('الصورة كبيرة — اختر شعارًا أقل من 400 ك.ب','error'); return; } const r=new FileReader(); r.onload=()=>{ prSet(prCo()).logo=r.result; hSave(); _showToast('تم رفع الشعار — اضغط حفظ','success'); }; r.readAsDataURL(f); }
 function prLogTab(co,k){ const M=prMonth(co,k); return `<div class="hr-box"><h3>🧾 سجل التعديلات — ${hE(prMonthName(k))}</h3>${M.log.length?M.log.map(l=>`<div class="hr-li"><b>${hE(l.t.slice(0,16).replace('T',' '))}</b><span>${hE(l.m)}</span></div>`).join(''):'<div class="empty-note">لا تعديلات مسجلة.</div>'}</div>`; }
+
 
 /* ====================== المستندات والمحرر والتصدير ====================== */
 const PR_CSS=`.pg{background:#fff;color:#111;font-family:'ThmanyahSans','Segoe UI',Tahoma,Arial,sans-serif;direction:rtl;box-sizing:border-box;overflow:hidden;position:relative;break-after:page;page-break-after:always}
@@ -8545,8 +8603,8 @@ const PR_CSS=`.pg{background:#fff;color:#111;font-family:'ThmanyahSans','Segoe U
 .pg .pl{line-height:2;font-size:1.1em;white-space:pre-wrap;text-align:justify}.pg .nt{color:#444;font-size:.85em}
 @media print{@page land{size:A4 landscape;margin:0}@page port{size:A4 portrait;margin:0}.pg .mod{background:#fff3b0!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}`;
 const PR_COLS={
-  payroll:[['n','م',1],['name','الاسم',1],['dept','القسم',1],['base','الراتب الأساسي',1],['ab','أيام الغياب',1],['single','أيام بصمة واحدة',1],['dAb','خصم الغياب',1],['min','دقائق التأخير والخروج المبكر',1],['dMin','خصم التأخير',1],['ot','ساعات الإضافي المعتمد',1],['otp','أجر الإضافي',1],['oth','سلف / تأمينات / تأديبي',1],['net','الصافي المستحق',1],['sig','توقيع الموظف',1]],
-  exc:[['n','م',1],['name','الاسم',1],['dept','القسم',1],['reason','السبب',1],['cnt','عدد الأيام',1],['exc','المبلغ المصروف استثنائيًا',1],['net','الصافي في المسير',1],['tot','إجمالي الصرف',1],['sig','التوقيع',1]],
+  payroll:[['n','م',1],['name','الاسم',1],['dept','القسم',1],['base','الراتب الأساسي',1],['ab','أيام الغياب',1],['single','أيام بصمة واحدة',1],['dAb','خصم الغياب',1],['min','دقائق التأخير والخروج المبكر',1],['dMin','خصم التأخير',1],['appr','إضافي معتمد (دقيقة)',1],['otp','أجر الإضافي',1],['oth','سلف / تأمينات / تأديبي',1],['net','الصافي المستحق',1],['sig','توقيع الموظف',1]],
+  exc:[['n','م',1],['name','الاسم',1],['dept','القسم',1],['reason','السبب',1],['cnt','عدد الأيام',1],['exc','مبلغ العفو',1],['net','الصافي في المسير',1],['tot','إجمالي الصرف',1],['sig','التوقيع',1]],
   rAbs:[['n','م',1],['name','الاسم',1],['dept','القسم',1],['ab','أيام الغياب',1],['dates','التواريخ',1],['dAb','خصم الغياب',1]],
   rLate:[['n','م',1],['name','الاسم',1],['dept','القسم',1],['late','دقائق التأخير',1],['early','دقائق الخروج المبكر',1],['days','عدد الأيام',1],['dMin','الخصم',1]],
   rOt:[['n','م',1],['name','الاسم',1],['dept','القسم',1],['ot','ساعات الإضافي',1],['days','عدد الأيام',1],['otp','أجر الإضافي',1]],
@@ -8575,7 +8633,7 @@ function prCell(C,r,k,i,kind){
     case 'base': return edn('base',prF(r.base),1); case 'single': return edn('single',r.single||'',1); case 'ab': return edn('ab',r.ab||'',1); case 'dAb': return edn('dAb',r.dAb?prF(r.dAb):'',1); case 'min': return edn('min',r.min||'',1);
     case 'dMin': return edn('dMin',r.dMin?prF(r.dMin):'',1); case 'ot': return edn('ot',r.ot||'',1); case 'otp': return edn('otp',r.otp?prF(r.otp):'',1); case 'oth': return edn('oth',r.oth?prF(r.oth):'',1);
     case 'net': return edn('net',prF(r.net),1); case 'sig': return '<td></td>'; case 'exc': return `<td>${prF(r.exc)}</td>`; case 'tot': return `<td><b>${prF(r.tot)}</b></td>`;
-    case 'reason': return txt('reason',r.reason); case 'late': return `<td>${r.late||''}</td>`; case 'early': return `<td>${r.early||''}</td>`;
+    case 'reason': return txt('reason',r.reason); case 'appr': return `<td>${r.appr||''}</td>`; case 'late': return `<td>${r.late||''}</td>`; case 'early': return `<td>${r.early||''}</td>`;
     case 'days': return `<td>${kind==='rLate'?r.days.filter(d=>d.late||d.early).length:r.days.filter(d=>d.ot).length}</td>`;
     case 'dates': return `<td class="t">${r.days.filter(d=>d.kind==='غياب').map(d=>d.date.slice(8)+'/'+d.date.slice(5,7)).join('، ')}</td>`;
     default: return `<td>${r[k]!=null?(PR_NUM.includes(k)?prF(r[k]):r[k]):''}</td>`; }
@@ -8592,43 +8650,58 @@ function prSum(rows,keys){ const T={}; keys.forEach(k=>T[k]=pr2(rows.reduce((s,r
 function prFill(tpl,r,C,reason,amt){ const m={'الاسم':r.name,'القسم':r.dept,'الشهر':C.mon,'الفترة':C.per,'المبلغ':prF(amt!=null?amt:r.exc),'السبب':reason||r.reason,'الدورة_القادمة':C.nextCycle}; return String(tpl).replace(/\{([^}]+)\}/g,(x,k)=>m[k]!=null?m[k]:x); }
 
 function prFacts(r,C){ const p=[], d=r.dayRate||0, f=prF;
-  if(r.excAll&&r.ab) p.push('عدم تسجيل أي بصمة حضور أو انصراف طوال الدورة رغم أن عملي يتطلب تسجيل بصمة حضور يومية، وترتّب على ذلك احتساب غياب '+prDn(r.ab)+' بمبلغ '+f(r.ab*d)+' ريال');
+  if(r.amnAbs&&r.ab) p.push('عدم تسجيل أي بصمة حضور أو انصراف خلال الدورة رغم أن عملي يتطلب تسجيل بصمة حضور يوميًا، وترتّب على ذلك احتساب غياب '+prDn(r.ab)+' بمبلغ '+f(r.ab*d)+' ريال');
   else if(r.ab) p.push('الغياب '+prDn(r.ab)+' دون أي بصمة، وخُصم مقابله '+f(r.ab*d)+' ريال');
-  if(r.single) p.push('تسجيل بصمة واحدة فقط (حضور دون انصراف أو العكس) في '+prDn(r.single)+'، وقيمتها '+f(r.single*d)+' ريال');
-  if(r.min) p.push('التأخير والخروج المبكر بمجموع '+r.min+' دقيقة، وخُصم مقابله '+f(r.dMin)+' ريال');
-  if(r.noReg) p.push('عدم تسجيل الحضور والانصراف طوال الدورة رغم أن عملي عن بُعد يتطلب تسجيل الحضور، وخُصم مقابل ذلك '+f(r.noReg)+' ريال');
-  if(r.stay) p.push('البقاء بعد نهاية الدوام بمجموع '+prHM(r.stay)+' ساعة دون تكليف معتمد، ولم يُحتسب عملاً إضافيًا'+(r.appr?' (عدا '+r.appr+' دقيقة اعتمدتها الإدارة استثناءً)':''));
+  if(r.single) p.push('تسجيل بصمة واحدة فقط (حضور دون انصراف أو العكس) في '+prDn(r.single)+'، وقيمتها '+f(r.single*d-r.lateSg*(r.hrRate||0)/60)+' ريال'+(r.lateSg?' بعد حسم التأخير فيها':''));
+  if(r.min) p.push('التأخير والخروج المبكر بمجموع '+r.min+' دقيقة'+(r.lateSg?' (منها '+r.lateSg+' دقيقة في أيام البصمة الواحدة)':'')+'، وخُصم مقابله '+f(r.dMin)+' ريال');
+  if(r.fixed) p.push((r.fixedNote||'مخالفة تسجيل الحضور')+'، وخُصم مقابل ذلك '+f(r.fixed)+' ريال'+(r.mode==='remote'?'، ولم يُستحق لي من راتب هذا الشهر إلا '+f(r.base-r.fixed)+' ريال':''));
+  if(r.disc) p.push('جزاء تأديبي بمبلغ '+f(r.disc)+' ريال');
   return p; }
-function prPolicyNote(C){ const S=C.S; return 'الدوام من '+S.start+' إلى '+S.end+'، سماحية التأخير '+S.grace+' دقيقة.'+(S.otMode==='approved'?' لا يُحتسب عمل إضافي إلا ما اعتمدته الإدارة (بأجر الساعة × '+S.otMult+')، ولا يُعد البقاء أقل من '+S.minStay+' دقيقة بعد الدوام إضافيًا، ويُحتسب مستقبلاً فقط بموجب نموذج تكليف بعمل إضافي معتمد.':''); }
+function prPolicyNote(C){ const S=C.S, Ms=C.M.set; return 'الدوام من '+S.start+' إلى '+S.end+'، سماحية التأخير والخروج المبكر '+S.grace+' دقائق، ومن تجاوزها يُخصم عليه كامل المدة.'+(Ms.payOt?'':' لا يُحتسب عمل إضافي لهذا الشهر،')+' ويُحتسب مستقبلاً فقط بموجب نموذج تكليف بعمل إضافي معتمد (بأجر الساعة + '+Math.round((S.otMult-1)*100)+'%، وبحد '+prHM(S.otMax)+' ساعات في اليوم، ولا يُعد البقاء أقل من '+S.minStay+' دقيقة بعد الدوام إضافيًا).'+(Ms.calcFrom?' بدأ الاحتساب الفعلي من '+hDate(Ms.calcFrom)+'، وما قبله يُحتسب حضورًا كاملاً.':''); }
 function prOtForm(C,id){
   const c=(t)=>`<td contenteditable data-t="${id}|${t}"></td>`; const th=(l,w)=>`<th${w?` style="width:${w}"`:''}>${l}</th>`;
   return prHead(C,id,'نموذج تكليف / طلب عمل إضافي','يُعبّأ ويُعتمد قبل أداء العمل الإضافي، ولا يُحتسب أي إضافي دونه')
   +`<table><tbody><tr>${th('اسم الموظف','24%')}<td></td>${th('رقم الموظف','18%')}<td></td></tr><tr>${th('القسم')}<td></td>${th('المسمى الوظيفي')}<td></td></tr><tr>${th('نوع الطلب')}<td colspan="3">☐ طلب من الموظف &nbsp; ☐ تكليف من المدير المباشر &nbsp; ☐ تكليف من الموارد البشرية</td></tr><tr>${th('تاريخ العمل الإضافي')}<td></td>${th('اليوم')}<td></td></tr><tr>${th('من الساعة')}<td></td>${th('إلى الساعة')}<td></td></tr><tr>${th('عدد الساعات المطلوبة')}<td colspan="3"></td></tr><tr>${th('العمل المطلوب إنجازه وسببه')}<td colspan="3" style="height:80px"></td></tr></tbody></table>`
   +`<h2>الاعتمادات</h2><table><thead><tr><th>الجهة</th><th>الاسم</th><th>الموافقة</th><th>التوقيع</th><th>التاريخ</th></tr></thead><tbody><tr><td>الموظف</td><td></td><td>—</td><td></td><td></td></tr><tr><td>المدير المباشر</td><td></td><td>☐ موافق ☐ غير موافق</td><td></td><td></td></tr><tr><td>قسم الموارد البشرية</td><td></td><td>☐ موافق ☐ غير موافق</td><td></td><td></td></tr></tbody></table>`
-  +`<div class="nt">${pe(C,id+'|rules','لا يُحتسب عمل إضافي إلا بهذا النموذج معتمدًا قبل أداء العمل. لا يُعد البقاء بعد نهاية الدوام أقل من '+C.S.minStay+' دقيقة عملاً إضافيًا، ويُسلَّم النموذج لقسم الموارد البشرية خلال يوم عمل من التنفيذ ويُرفق بمسير الشهر نفسه.')}</div>`;
+  +`<div class="nt">${pe(C,id+'|rules',String(C.S.tpl.otRules).replace('{أقل_بقاء}',C.S.minStay).replace('{الحد_الأعلى}',C.S.otMax))}</div>`;
 }
 function prDocs(C){
   const {M,S,A,rows}=C, P=[]; const O=M.outs; const ft=id=>S.footer?`<div class="ft">${pe(C,id+'|ft',S.footer)}</div>`:'';
   const push=(id,orient,title,html)=>P.push({id,orient:M.orient[id]||orient,title,html:html+ft(id)});
-  if(O.payroll){ const R=prVis(C,'payroll',rows), T=prSum(R,['base','ab','single','dAb','min','dMin','ot','otp','oth','net']);
-    push('payroll','L','مسير الرواتب',prHead(C,'payroll','مسير رواتب شهر '+C.mon,'الفترة '+C.per+' — المبالغ بالريال السعودي')+prTable(C,'payroll',R,T)+`<div class="nt" style="font-size:1em">${pe(C,'payroll|note',prPolicyNote(C))}</div>`+prSigs(C,'payroll',['إعداد','المحاسب','اعتماد المدير العام'])); }
-  if(O.otform) push('otform','P','نموذج تكليف بعمل إضافي',prOtForm(C,'otform'));
-  if(O.exc){ const R=prVis(C,'exc',rows.filter(r=>r.exc>0)); if(R.length){ const T=prSum(R,['cnt','exc','net','tot']); T.exc=pr2(R.reduce((s,r)=>s+r.excRaw,0)); T.tot=pr2(R.reduce((s,r)=>s+r.netRaw+r.excRaw,0));
-    const notes=rows.map(r=>{ const e=C.co.emps.find(x=>x.id===r.empId); return e&&e.pr&&e.pr.note?r.name+': '+e.pr.note:''; }).filter(Boolean).join(' — ');
-    const sepm=S.singleMode==='separate', intro=sepm?'قررت الإدارة بشكل استثنائي صرف قيمة أيام البصمة الواحدة (حضور دون انصراف أو العكس) للموظفين التالين، لكون هذا الشهر شهرًا تجريبيًا لنظام البصمة، وذلك بعد توقيع كل موظف على تعهد بالالتزام. أما الغياب الفعلي والتأخير والخروج المبكر فقد خُصمت في المسير ولا يشملها هذا الكشف. وتُطبّق جميع الخصومات دون تجاوز اعتبارًا من دورة '+C.nextCycle+'.':'قررت الإدارة بشكل استثنائي صرف خصومات الحضور للموظفين التالين، لكون هذا الشهر شهرًا تجريبيًا لنظام البصمة، وذلك بعد توقيع كل موظف على تعهد بالالتزام. وتُطبّق الخصومات كاملة دون تجاوز اعتبارًا من دورة '+C.nextCycle+'.';
-    push('exc','L','كشف المبالغ المصروفة استثنائيًا',prHead(C,'exc','كشف المبالغ المصروفة استثنائيًا — '+C.mon,'الفترة '+C.per+' — المبالغ بالريال السعودي')+`<div class="nt" style="font-size:1em;margin:.3em 0">${pe(C,'exc|intro',intro)}</div>`+prTable(C,'exc',R,T)+`<div class="nt" style="font-size:1em">إجمالي المسير: <b>${prF(A.T.net)}</b> — المبالغ الاستثنائية: <b>${prF(A.T.exc)}</b> — إجمالي الصرف: <b>${prF(A.T.tot)}</b> ريال</div>`+(notes?`<div class="nt">${pe(C,'exc|notes',notes)}</div>`:'')+prSigs(C,'exc',['إعداد','المحاسب','اعتماد المدير العام'])); } }
-  if(O.logs) rows.filter(r=>r.mode==='punch'&&r.days.length&&!(C.M.hide.logs||{})[r.empId]).forEach(r=>{ const D=r.days.filter(d=>!['قبل التعيين','بعد انتهاء الخدمة','قادم'].includes(d.kind));
+  const SG=['الموارد البشرية','المحاسب','اعتماد المدير العام'];
+  if(O.payroll){ const R=prVis(C,'payroll',rows), T=prSum(R,['base','ab','single','dAb','min','dMin','appr','otp','oth','net']);
+    push('payroll','L','مسير الرواتب',prHead(C,'payroll','مسير رواتب شهر '+C.mon+' — الفترة '+C.per,'المبالغ بالريال السعودي')+prTable(C,'payroll',R,T)+`<div class="nt" style="font-size:1em">${pe(C,'payroll|note',prPolicyNote(C))}</div>`+prSigs(C,'payroll',SG)); }
+  if(O.exc&&C.M.set.amnesty){ const R=prVis(C,'exc',rows.filter(r=>r.exc>0)); if(R.length){ const T=prSum(R,['cnt','exc','net','tot']); T.exc=pr2(R.reduce((s,r)=>s+r.excRaw,0)); T.tot=pr2(R.reduce((s,r)=>s+r.netRaw+r.excRaw,0));
+    const intro='قررت الإدارة العفو عن عدم تسجيل بصمة الانصراف (أو الحضور) لهذا الشهر، لكونه الشهر الأول لتطبيق نظام البصمة، وصرف قيمة تلك الأيام للموظفين التالين بعد خصم ما ثبت فيها من تأخير، وذلك بعد توقيع كل موظف على تعهد بالالتزام. أما الغياب الفعلي والتأخير والخروج المبكر فقد خُصمت في المسير. ولن يُعفى عن ذلك اعتبارًا من دورة '+C.nextCycle+'.';
+    push('exc','L','كشف العفو',prHead(C,'exc','كشف العفو عن بصمة الانصراف — شهر '+C.mon,'الفترة '+C.per+' — المبالغ بالريال السعودي')+`<div class="nt" style="font-size:1em;margin:.3em 0">${pe(C,'exc|intro',intro)}</div>`+prTable(C,'exc',R,T)+prSigs(C,'exc',SG)); } }
+  const hasP=r=>{ const pk=(C.co.punches||{})[r.code]||{}; return Object.keys(pk).some(d=>d>=C.rg.from&&d<=C.rg.to); };
+  if(O.logs){ rows.filter(r=>r.days.length&&hasP(r)&&!(C.M.hide.logs||{})[r.empId]).forEach(r=>{ const D=r.days.filter(d=>!['قبل التعيين','بعد انتهاء الخدمة','قادم'].includes(d.kind));
     const body=D.map(d=>`<tr><td>${hDate(d.date)}</td><td>${PR_DOWN[d.dow]}</td><td>${d.in||'—'}</td><td>${d.out||'—'}</td><td>${hE(d.kind)}</td><td class="t">${hE(d.note||'')}</td></tr>`).join('');
-    push('log|'+r.empId,'P','سجل البصمات',prHead(C,'log|'+r.empId,'سجل بصمات: '+r.name,C.mon+' — '+C.per+(r.dept?' — '+r.dept:''))+`<table><thead><tr><th>التاريخ</th><th>اليوم</th><th>الحضور</th><th>الانصراف</th><th>الحالة</th><th>الملاحظة</th></tr></thead><tbody>${body}</tbody></table><div class="nt">غياب: ${r.ab} — بصمة واحدة: ${r.single} — تأخير وخروج مبكر: ${r.min} د — إضافي معتمد: ${r.appr||0} د — بقاء بعد الدوام غير محتسب: ${prHM(r.stay||0)}</div>`); });
-  if(O.pledge) rows.filter(r=>{ const e=C.co.emps.find(x=>x.id===r.empId); return (r.exc>0||r.disc>0||r.single||r.ab||r.min||r.stay||r.noReg||r.days.some(d=>d.flag)||(e&&e.pr&&e.pr.note))&&!(C.M.hide.pledge||{})[r.empId]; }).forEach(r=>{
-    const fe=C.co.emps.find(x=>x.id===r.empId), id='pledge|'+r.empId, facts=prFacts(r,C), offs=r.days.filter(d=>d.flag==='off');
+    const meta=`القسم: ${hE(r.dept)} — رقم البصمة: ${hE(r.code)} — الدوام: ${r.st} – ${r.en} — غياب: ${r.ab} — بصمة واحدة: ${r.single}${r.lateSg?' (تأخير فيها '+r.lateSg+' د)':''} — إضافي معتمد: ${r.appr||0} د`;
+    push('log|'+r.empId,'P','سجل البصمات',prHead(C,'log|'+r.empId,'سجل بصمات: '+r.name,C.mon+' — '+C.per)+`<div class="nt">${hE(meta)}</div><table><thead><tr><th>التاريخ</th><th>اليوم</th><th>الحضور</th><th>الانصراف</th><th>الحالة</th><th>الملاحظة</th></tr></thead><tbody>${body}</tbody><tfoot><tr><td colspan="5">مجموع دقائق التأخير${r.early?' والخروج المبكر':' (والخروج المبكر إن وجد)'}</td><td class="t">${r.min} دقيقة — مبلغ الخصم: ${prF(r.dMin)} ريال</td></tr></tfoot></table>${C.M.set.calcFrom?`<div class="nt">الأيام قبل ${hDate(C.M.set.calcFrom)} احتُسبت حضورًا كاملاً (قبل بدء الاحتساب الفعلي).</div>`:''}`); });
+    const NR=rows.filter(r=>!hasP(r)&&!(C.M.hide.logs||{})[r.empId]);
+    if(NR.length){ const txt=r=>{ const f=r.female; if(r.fixed&&r.mode==='remote') return (f?'تعمل':'يعمل')+' عن بُعد (أونلاين) ولم '+(f?'تسجّل':'يسجّل')+' الحضور خلال الفترة'+(r.fixedNote?' – '+r.fixedNote:'')+' – خُصم '+prF(r.fixed)+' ريال، ويُصرف '+(f?'لها ':'له ')+prF(r.base-r.fixed)+' ريال فقط.';
+        if(r.ab) return 'عمله ميداني ومطلوب منه بصمة حضور يومية، ولم يسجّل أي بصمة خلال الفترة – احتُسب غيابًا '+prDn(r.ab)+(r.amnAbs?'، وعُفي عنه لهذا الشهر بعد التعهد.':'.');
+        return (r.mode==='senior'?'إدارة عليا – ':'')+(f?'تعمل':'يعمل')+' عن بُعد – مستحق'+(f?'ة':'')+' لكامل الراتب.'; };
+      push('nolog','P','موظفون بلا سجلات بصمة',prHead(C,'nolog','موظفون بلا سجلات بصمة',C.mon+' — '+C.per)+`<table><tbody>${NR.map(r=>`<tr><td style="width:30%">${hE(r.name)}</td><td class="t" contenteditable data-t="nolog|${r.empId}">${hE(C.M.txt['nolog|'+r.empId]!=null?C.M.txt['nolog|'+r.empId]:txt(r))}</td></tr>`).join('')}</tbody></table>`); } }
+  if(O.pledge) rows.filter(r=>(r.exc>0||r.disc>0||r.single||r.ab||r.min||r.fixed||r.days.some(d=>d.flag==='off'))&&!(C.M.hide.pledge||{})[r.empId]).forEach(r=>{
+    const id='pledge|'+r.empId, facts=prFacts(r,C), offs=r.days.filter(d=>d.flag==='off');
     if(offs.length) facts.push('تسجيل بصمة في يوم إجازة بتاريخ '+offs.map(d=>hDate(d.date)).join('، ')+' دون تكليف');
-    if(fe&&fe.pr&&fe.pr.note&&!facts.length) facts.push(fe.pr.note);
-    const tpl=(r.noReg>0?S.tpl.pledgeRemote:S.tpl.pledge)||S.tpl.pledge, ex=r.exc>0?prFill(S.tpl.pledgeExc,r,C,'',r.exc):'';
-    const body=prFill(tpl,r,C,facts.join('، ')).replace('{الوقائع}',facts.map(x=>'• '+x+'.').join('\n')).replace('{فقرة_الصرف}',ex).replace('{الدوام}','من الساعة '+r.st+' حتى '+r.en).replace(/\n\n+/g,'\n');
-    push(id,'P','تعهد بالالتزام',prHead(C,id,'تعهد بالالتزام بالحضور والانصراف',C.mon+' — '+C.per)+peb(C,id+'|body',body)+prSigs(C,id,['اسم الموظف: '+r.name+' — التوقيع','اعتماد الإدارة'])); });
+    const tpl=(r.mode==='remote'&&r.fixed>0?S.tpl.pledgeRemote:S.tpl.pledge)||S.tpl.pledge;
+    const ex=r.exc>0?prFill(r.amnAbs&&r.ab&&!r.single?S.tpl.pledgeExcAbs:S.tpl.pledgeExc,r,C,'',r.exc):'';
+    let body=prFill(tpl,r,C,facts.join('، ')).replace('{الوقائع}',facts.map(x=>x+'.').join('\n')).replace('{فقرة_العفو}',ex).replace('{الدوام}','من الساعة '+r.st+' حتى '+r.en).replace('{متاحا}',r.female?'متاحة':'متاحًا').replace('{الموظف}',r.female?'الموظفة':'الموظف').replace(/\n\n+/g,'\n').replace(/^\n/gm,'');
+    if(offs.length) body=body.replace('وعلى ذلك أوقّع.',S.tpl.note+'\nوعلى ذلك أوقّع.');
+    if(r.female) body=body.replace(/أقر أنا الموظف /,'أقر أنا الموظفة ');
+    push(id,'P','تعهد بالالتزام',prHead(C,id,'تعهد بالالتزام بالحضور والانصراف','التاريخ: ____/____/'+C.key.slice(0,4))+peb(C,id+'|body',body)+prSigs(C,id,['اسم الموظف: '+r.name+' — التوقيع','اعتماد الإدارة'])); });
+  if(O.otform) push('otform','P','نموذج تكليف بعمل إضافي',prOtForm(C,'otform'));
+  if(O.viol){ const cell=(id,t,tag)=>`<${tag||'td'} class="t" contenteditable data-t="${id}">${hE(C.M.txt[id]!=null?C.M.txt[id]:t)}</${tag||'td'}>`;
+    const rowsH=PR_LAW0.map((x,i)=>`<tr><td>${i+1}</td>${cell('viol|'+i+'|0',x[0])}${x[2]===''?`<td colspan="5" class="t" contenteditable data-t="viol|${i}|1">${hE(C.M.txt['viol|'+i+'|1']!=null?C.M.txt['viol|'+i+'|1']:x[1])}</td>`:x.slice(1).map((c,j)=>cell('viol|'+i+'|'+(j+1),c)).join('')}</tr>`).join('');
+    push('viol','L','جدول المخالفات',prHead(C,'viol','جدول مخالفات مواعيد العمل وجزاءاتها','وفق جدول المخالفات والجزاءات في النموذج الموحد للائحة تنظيم العمل — تُطبَّق الجزاءات بعد اعتماد لائحة تنظيم العمل للشركة على منصة قوى وإعلانها للموظفين')+`<table><thead><tr><th>م</th><th>المخالفة</th><th>المرة الأولى</th><th>المرة الثانية</th><th>المرة الثالثة</th><th>المرة الرابعة</th><th>بالإضافة إلى</th></tr></thead><tbody>${rowsH}</tbody></table><div class="nt">${pe(C,'viol|note','النسب المئوية من الأجر اليومي، وتُعد المرة ثانية أو ثالثة إذا تكررت المخالفة خلال 180 يومًا من سابقتها. ويُعتمد ما ورد في لائحة تنظيم العمل المعتمدة للشركة إن اختلفت عن هذا الجدول. لا تُطبَّق هذه الجزاءات قبل اعتماد اللائحة على منصة قوى وإعلانها.')}</div>`); }
+  if(O.proc) push('proc','P','إجراءات التطبيق',prHead(C,'proc','إجراءات تطبيق الخصومات والجزاءات','')+peb(C,'proc|body',String(S.tpl.proc).replace('{السماحية}',S.grace))+`<div class="nt">${pe(C,'proc|ref','المرجع: النموذج الموحد للائحة تنظيم العمل وجدول المخالفات والجزاءات المنشور مع اللائحة التنفيذية لنظام العمل — وزارة الموارد البشرية والتنمية الاجتماعية.')}</div>`);
+  if(O.pen){ const L=[]; rows.forEach(r=>(r.pens||[]).forEach(p=>L.push({r,p}))); const on=C.M.set.penalties&&S.lawApproved;
+    push('pen','P','سجل الجزاءات',prHead(C,'pen','سجل الجزاءات — '+C.mon,C.per)+(on?(L.length?`<table><thead><tr><th>الموظف</th><th>التاريخ</th><th>المخالفة</th><th>المرة</th><th>الجزاء (ر.س)</th><th>الحالة</th></tr></thead><tbody>${L.map(({r,p})=>`<tr><td class="t">${hE(r.name)}</td><td>${hDate(p.date)}</td><td class="t">${hE(p.label)}</td><td>${p.occ}</td><td>${p.amt!=null?prF(p.amt):'—'}</td><td class="t">${p.held?'معلّق حتى تسجيل التحقيق':(p.frac>0?'مطبّق':'إنذار كتابي')}</td></tr>`).join('')}</tbody></table>`:'<div class="nt">لا جزاءات هذا الشهر.</div>'):'<div class="nt">لم تُطبَّق جزاءات هذا الشهر: تُفعَّل الجزاءات فقط بعد اعتماد لائحة تنظيم العمل على منصة قوى وإعلانها، وبتفعيل خيار «تطبيق جزاءات اللائحة» للشهر.</div>')); }
   if(O.slip) rows.filter(r=>!(C.M.hide.slip||{})[r.empId]).forEach(r=>{ const e=C.co.emps.find(x=>x.id===r.empId)||{}; const id='slip|'+r.empId; const L=(a,b)=>b?`<tr><td class="t">${a}</td><td>${prF(b)}</td></tr>`:'';
-    push(id,'P','قسيمة راتب',prHead(C,id,'قسيمة راتب — '+C.mon,r.name+(r.dept?' — '+r.dept:''))+`<table><thead><tr><th>البند</th><th>المبلغ (ر.س)</th></tr></thead><tbody><tr><th colspan="2">المستحقات</th></tr>${L('الراتب الأساسي',e.basic)}${L('بدل السكن',e.housing)}${L('بدل النقل',e.transport)}${L('بدلات أخرى',e.other)}${L('أجر الإضافي ('+r.ot+' س)',r.otp)}${L('أجر يوم الراحة',r.friPay)}${L('مكافآت',r.bonus)}<tr><th colspan="2">الاستقطاعات</th></tr>${L('خصم الغياب ('+r.ab+' يوم)',r.dAb)}${L('خصم التأخير والخروج ('+r.min+' د)',r.dMin)}${L('سلف',r.adv)}${L('تأمينات',r.ins)}${L('خصم تأديبي',r.disc)}</tbody><tfoot><tr><td>الصافي المستحق</td><td>${prF(r.net)}</td></tr>${r.exc>0?`<tr><td>مبلغ استثنائي (شهر تجريبي)</td><td>${prF(r.exc)}</td></tr><tr><td>إجمالي الصرف</td><td>${prF(r.tot)}</td></tr>`:''}</tfoot></table>`+prSigs(C,id,['توقيع الموظف','المحاسب'])); });
+    push(id,'P','قسيمة راتب',prHead(C,id,'قسيمة راتب — '+C.mon,r.name+(r.dept?' — '+r.dept:''))+`<table><thead><tr><th>البند</th><th>المبلغ (ر.س)</th></tr></thead><tbody><tr><th colspan="2">المستحقات</th></tr>${L('الراتب الأساسي',e.basic)}${L('بدل السكن',e.housing)}${L('بدل النقل',e.transport)}${L('بدلات أخرى',e.other)}${L('أجر الإضافي ('+r.ot+' س)',r.otp)}${L('أجر يوم الراحة',r.friPay)}${L('مكافآت',r.bonus)}<tr><th colspan="2">الاستقطاعات</th></tr>${L('خصم الغياب ('+r.ab+' يوم)',r.dAb)}${L('خصم التأخير والخروج ('+r.min+' د)',r.dMin)}${L('سلف',r.adv)}${L('تأمينات',r.ins)}${L('خصم تأديبي',r.disc)}</tbody><tfoot><tr><td>الصافي المستحق</td><td>${prF(r.net)}</td></tr>${r.exc>0?`<tr><td>مبلغ العفو</td><td>${prF(r.exc)}</td></tr><tr><td>إجمالي الصرف</td><td>${prF(r.tot)}</td></tr>`:''}</tfoot></table>`+prSigs(C,id,['توقيع الموظف','المحاسب'])); });
   [['rAbs','تقرير الغياب','ab'],['rLate','تقرير التأخير','min'],['rOt','تقرير الإضافي','ot']].forEach(([id,title,f])=>{ if(!O[id]) return; const R=prVis(C,id,rows.filter(r=>r[f]>0)); const keys=id==='rAbs'?['ab','dAb']:id==='rLate'?['late','early','dMin']:['ot','otp'];
     push(id,'L',title,prHead(C,id,title+' — '+C.mon,'الفترة '+C.per)+prTable(C,id,R,prSum(R,keys))); });
   if(O.cmp){ const pk=prKeyAdd(C.key,-1), PA=prAll(C.co,pk,today()); const pm={}; PA.rows.forEach(x=>pm[x.empId]=x);
@@ -8716,7 +8789,7 @@ async function prExcel(){
       rows.forEach((r,i)=>aoa.push(cols.map(c=>{ const t=C.M.txt[kind+'|'+c.k+'|'+r.empId]; if(c.k==='n') return i+1; if(c.k==='name'||c.k==='dept'||c.k==='reason') return t!=null?t:r[c.k]; if(c.k==='dates') return r.days.filter(d=>d.kind==='غياب').map(d=>d.date).join(' '); const v=r[c.k]; return typeof v==='number'?v:(v==null?'':v); })));
       if(tot) aoa.push(cols.map((c,i)=>i===0?'':c.k==='name'?'الإجمالي':(tot[c.k]!=null?tot[c.k]:''))); const ws=X.utils.aoa_to_sheet(aoa); ws['!views']=[{RTL:true}]; ws['!cols']=cols.map(c=>({wch:c.k==='name'||c.k==='reason'?26:13})); X.utils.book_append_sheet(wb,ws,name.slice(0,30)); };
     const R=prVis(C,'payroll',C.rows); add('مسير الرواتب','payroll',R,prSum(R,['base','ab','single','dAb','min','dMin','ot','otp','oth','net']));
-    const E=prVis(C,'exc',C.rows.filter(r=>r.exc>0)); if(E.length) add('المبالغ الاستثنائية','exc',E,prSum(E,['cnt','exc','net','tot']));
+    const E=prVis(C,'exc',C.rows.filter(r=>r.exc>0)); if(E.length) add('كشف العفو','exc',E,prSum(E,['cnt','exc','net','tot']));
     X.writeFile(wb,'payroll_'+PRU.key+'.xlsx'); _showToast('تم تصدير Excel','success');
   }catch(e){ console.error(e); _showToast('تعذّر تصدير Excel: '+e.message,'error',6000); }
 }
