@@ -8543,8 +8543,14 @@ function prImportTab(co){
   const n=Object.keys(co.punches||{}).length;
   return `<div class="hr-box"><h3>⬆️ رفع تقرير BioTime (إكسل)</h3><p class="hr-note">من BioTime 9.5: التقارير ← سجلات الحضور (الخام) ← تصدير Excel، ثم ارفع الملف هنا. يقرأ البرنامج رأس كل موظف («رقم الموظف: …، الإسم الأول: …، القسم: …») وصفوف الحركات (الوقت والتاريخ)، ويأخذ أول وآخر بصمة في كل يوم. الاستيراد يدمج الحركات ولا يكرر المستورد سابقًا، وأي موظف جديد يُضاف تلقائيًا (أكمل راتبه من «الموظفون»).</p>
   <div class="filter-bar"><input type="file" id="prFile" accept=".xlsx,.xls,.csv,.html" onchange="prImportFile(this)"></div>
+  <div class="hr-box"><h3>☁️ سحب من المزامنة التلقائية (BioTime)</h3><p class="hr-note">يسحب البصمات والموظفين اللي رفعها سكربت المزامنة من جهاز BioTime، ويعمل من أي شبكة. يتطلب تسجيل الدخول على Firebase بنفس حساب السكربت.</p><div class="filter-bar"><button class="btn btn-filled btn-sm" onclick="prPullNow()">سحب الآن</button></div></div>
   <div class="hr-kv"><span>موظفون لديهم بصمات</span><b>${n}</b></div><div class="hr-kv"><span>آخر استيراد</span><b>${hE(co.lastImport||'—')}</b></div></div>`;
 }
+async function prPullNow(){
+  if(typeof fbUser==='undefined'||!fbUser){ _showToast('سجّل الدخول على Firebase أولًا (الشريط أعلى الصفحة يقول «محلي فقط»)','error',6000); return; }
+  const co=prCo(), before=co.autoT||0; _showToast('جارٍ السحب…','info');
+  const any=await hrAutoPull(true); if(any){ _showToast('تم السحب: '+Object.keys(co.punches||{}).length+' موظف لديهم بصمات','success',5000); hrRender(); }
+  else _showToast(before?'لا توجد بيانات أحدث من آخر سحب':'لا توجد بيانات من السكربت لهذا الحساب بعد','info',5000); }
 /* ---------- الإعدادات ---------- */
 function prCfgTab(co){
   const S=prSet(co); const kv=(l,v)=>`<div class="hr-kv"><span>${l}</span><b>${hE(v)}</b></div>`;
