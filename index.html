@@ -700,7 +700,7 @@
   .swot-box{margin:6px 0 22px}.swot-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}.swot-head h2{margin:0;font-size:20px}.swot-head .sp{flex:1}
   .swot-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:760px){.swot-grid{grid-template-columns:1fr}}
   .swot-q{background:var(--surface-1);border:1px solid var(--border);border-top:3px solid var(--c);border-radius:var(--radius-lg);padding:14px;backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
-  .swot-q.S{--c:var(--green)}.swot-q.W{--c:var(--orange)}.swot-q.O{--c:var(--accent)}.swot-q.T{--c:var(--purple)}
+  .swot-q.q1,.swot-b.q1,.swot-tag.q1{--c:var(--purple)}.swot-q.q2,.swot-b.q2,.swot-tag.q2{--c:var(--orange)}.swot-q.q3,.swot-b.q3,.swot-tag.q3{--c:var(--accent)}.swot-q.q4,.swot-b.q4,.swot-tag.q4{--c:var(--text-3)}
   .swot-q h3{margin:0 0 2px;font-size:15px;display:flex;align-items:center;gap:8px}.swot-q .k{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 22%,transparent);color:var(--c);font-weight:700;font-size:13px}
   .swot-q .n{margin-inline-start:auto;font-size:12px;color:var(--text-3);font-weight:400}.swot-q .sub{font-size:11.5px;color:var(--text-3);margin-bottom:8px}
   .swot-it{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-radius:12px;background:var(--surface-2);margin-bottom:6px;font-size:13px;line-height:1.55}
@@ -708,7 +708,7 @@
   .swot-chip{font-size:10.5px;padding:1px 8px;border-radius:99px;border:1px solid var(--border);color:var(--text-2);white-space:nowrap}.swot-chip.ai{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
   .swot-x{color:var(--text-3);cursor:pointer;font-size:14px;background:none;border:0}.swot-add{width:100%;border:1px dashed var(--border);background:none;color:var(--text-3);border-radius:12px;padding:7px;font:inherit;font-size:12.5px;cursor:pointer}
   .swot-sum{background:var(--surface-1);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px;margin-top:12px;font-size:13px;line-height:1.8}.swot-sum b{color:var(--accent)}
-  .swot-b.on{font-weight:700;border-color:var(--c);color:var(--c)}.swot-b.S,.swot-tag.S{--c:var(--green)}.swot-b.W,.swot-tag.W{--c:var(--orange)}.swot-b.O,.swot-tag.O{--c:var(--accent)}.swot-b.T,.swot-tag.T{--c:var(--purple)}
+  .swot-b.on{font-weight:700;border-color:var(--c);color:var(--c)}
   .swot-tk{display:inline-flex;gap:6px;margin-top:4px}.swot-tk button{font-size:11.5px;padding:2px 10px;border-radius:99px;border:1px solid var(--border);background:none;color:var(--accent);cursor:pointer;font-family:var(--font-body)}
   .swot-pick{display:grid;gap:8px}.swot-pick button{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-1);font:inherit;cursor:pointer;text-align:right}
   .swot-pick button i{width:12px;height:12px;border-radius:4px;background:var(--c)}
@@ -6524,10 +6524,11 @@ function axContactMsg(id){
 }
 
 
-/* ====================== تحليل SWOT ====================== */
-const SWOT_Q={S:['نقاط القوة','Strengths — داخلي · إيجابي'],W:['نقاط الضعف','Weaknesses — داخلي · سلبي'],O:['الفرص','Opportunities — خارجي · إيجابي'],T:['التهديدات','Threats — خارجي · سلبي']};
+/* ====================== مصفوفة الأولويات (عاجل/مهم) ====================== */
+const SWOT_Q={1:['عاجل ومهم','افعلها الآن'],2:['عاجل غير مهم','فوّضها أو أنجزها بسرعة'],3:['غير عاجل مهم','جدولها وخطّط لها'],4:['غير عاجل غير مهم','أجّلها أو أسقطها']};
+const SWOT_ORD=[1,3,2,4];
 const SWOT_UI={file:'',busy:false};
-function swotD(){ if(!APP_SETTINGS.swot) APP_SETTINGS.swot={items:[],sum:'',t:''}; return APP_SETTINGS.swot; }
+function swotD(){ if(!APP_SETTINGS.swot||APP_SETTINGS.swot.v!==2) APP_SETTINGS.swot={v:2,items:[],sum:'',t:''}; return APP_SETTINGS.swot; }
 function swotSave(){ persistAppSettings(); }
 function swotTitle(k,id){
   if(k==='round'){ const r=ROUNDS.find(x=>x.id===id); return r?(r.actionNeeded||'إجراء'):''; }
@@ -6537,77 +6538,78 @@ function swotTitle(k,id){
 }
 function swotFileOf(k,id){ if(k==='round'){ const r=ROUNDS.find(x=>x.id===id); return r?r.fileId:''; } if(k==='task'){ const t=TASKS.find(x=>x.id===id); return t?t.fileId:''; } return ''; }
 function swotOf(k,id){ return swotD().items.find(i=>i.src&&i.src.k===k&&i.src.id===id); }
-function swotBtn(k,id){ const it=swotOf(k,id); return `<button class="urg-act swot-b ${it?'on '+it.q:''}" onclick="event.stopPropagation();swotPick('${k}','${id}')" title="تصنيف SWOT">${it?it.q:'🧭'}</button>`; }
+function swotBtn(k,id){ const it=swotOf(k,id); return `<button class="urg-act swot-b ${it?'on q'+it.q:''}" onclick="event.stopPropagation();swotPick('${k}','${id}')" title="${it?esc(SWOT_Q[it.q][0]):'تصنيف الأولوية (عاجل/مهم)'}">${it?it.q:'🧭'}</button>`; }
 function swotRefresh(){ renderSwot(); const on=id=>{ const e=document.getElementById(id); return e&&e.classList.contains('active'); };
   if(on('page-home')) renderOpenList(); if(on('page-urgent')&&typeof renderUrgentPage==='function') renderUrgentPage(); if(on('page-plans')&&typeof renderPlansPage==='function') renderPlansPage(); if(on('page-tasks')&&typeof renderTasksPage==='function') renderTasksPage(); }
 function swotSet(k,id,q){
   const d=swotD(), ex=swotOf(k,id); const title=swotTitle(k,id); if(!title) return;
   if(!q){ if(ex) d.items=d.items.filter(i=>i!==ex); }
-  else if(ex){ ex.q=q; }
-  else d.items.push({id:uid(),q,text:title,src:{k,id,title},fileId:swotFileOf(k,id),by:'user',t:new Date().toISOString()});
-  swotSave(); axClose(); swotRefresh(); _showToast(q?'أُدرج في '+SWOT_Q[q][0]:'أُزيل التصنيف','success');
+  else if(ex){ ex.q=+q; }
+  else d.items.push({id:uid(),q:+q,text:title,src:{k,id,title},fileId:swotFileOf(k,id),by:'user',t:new Date().toISOString()});
+  swotSave(); axClose(); swotRefresh(); _showToast(q?'صُنّفت: '+SWOT_Q[q][0]:'أُزيل التصنيف','success');
 }
 function swotPick(k,id){
-  const title=swotTitle(k,id), ex=swotOf(k,id); axOpen('🧭 تصنيف SWOT');
-  axShow(`<div class="settings-desc" style="margin:0 0 10px">${esc(title.slice(0,120))}</div><div class="swot-pick">${['S','W','O','T'].map(q=>`<button class="swot-tag ${q}" style="--c:var(--${q==='S'?'green':q==='W'?'orange':q==='O'?'accent':'purple'})" onclick="swotSet('${k}','${id}','${q}')"><i></i><b>${q}</b> — ${SWOT_Q[q][0]}${ex&&ex.q===q?' ✓':''}</button>`).join('')}</div>`,
-   [{label:'✨ دع الذكاء يصنّفها',cls:'btn-filled',fn:()=>swotAiOne(k,id)}].concat(ex?[{label:'إزالة التصنيف',fn:()=>swotSet(k,id,'')}]:[]));
+  const title=swotTitle(k,id), ex=swotOf(k,id); axOpen('🧭 تصنيف الأولوية');
+  axShow(`<div class="settings-desc" style="margin:0 0 10px">${esc(title.slice(0,120))}</div><div class="swot-pick">${[1,2,3,4].map(q=>`<button class="swot-tag q${q}" onclick="swotSet('${k}','${id}',${q})"><i></i><b>${SWOT_Q[q][0]}</b> <small style="color:var(--text-3)">— ${SWOT_Q[q][1]}</small>${ex&&ex.q===q?' ✓':''}</button>`).join('')}</div>`,
+   [{label:'✨ دع الذكاء يصنّفها',cls:'btn-filled',fn:()=>swotAiOne(k,id)}].concat(ex?[{label:'إزالة التصنيف',fn:()=>swotSet(k,id,0)}]:[]));
 }
 async function swotAiOne(k,id){
-  axLoading('أصنّف…'); const title=swotTitle(k,id);
-  const r=await axAsk('swot_one','صنّف الإجراء/المهمة التالية ضمن تحليل SWOT لمكتب المستخدم القانوني والإداري: S قوة داخلية، W ضعف داخلي، O فرصة خارجية، T تهديد خارجي. أعد JSON: {"q":"S|W|O|T","why":"سبب في جملة واحدة"}.',title,{item:title,file:(fileOf(swotFileOf(k,id))||{}).title||''},{json:true});
-  if(!r||!SWOT_Q[r.q]){ axFail(); return; } swotSet(k,id,r.q); const it=swotOf(k,id); if(it&&r.why){ it.why=axStr(r.why); swotSave(); renderSwot(); }
+  axLoading('أصنّف…'); const title=swotTitle(k,id), f=fileOf(swotFileOf(k,id));
+  const r=await axAsk('prio_one','صنّف المهمة/الإجراء التالي حسب مصفوفة أيزنهاور بحسب تاريخ اليوم وأهميته لمكتب المستخدم القانوني والإداري: 1=عاجل ومهم، 2=عاجل غير مهم، 3=غير عاجل مهم، 4=غير عاجل غير مهم. أعد JSON: {"q":1|2|3|4,"why":"سبب في جملة"}.',title,{today:today(),item:title,file:f?{title:f.title,status:f.status,priority:f.priority}:null},{json:true});
+  if(!r||!SWOT_Q[+r.q]){ axFail(); return; } swotSet(k,id,+r.q); const it=swotOf(k,id); if(it&&r.why){ it.why=axStr(r.why); swotSave(); renderSwot(); }
 }
 function swotCtx(){
   const td=today(), c=axChatContext();
-  c.overdueActions=ROUNDS.filter(r=>r.exec!=='تم'&&r.due&&r.due<td).slice(0,40).map(r=>({file:(fileOf(r.fileId)||{}).title||'',action:(r.actionNeeded||'').slice(0,120),due:r.due,priority:r.priority}));
-  c.openActions=ROUNDS.filter(r=>r.exec!=='تم').slice(0,60).map(r=>({id:r.id,file:(fileOf(r.fileId)||{}).title||'',action:(r.actionNeeded||'').slice(0,120),due:r.due,priority:r.priority}));
+  c.openActions=ROUNDS.filter(r=>r.exec!=='تم').slice(0,80).map(r=>({id:r.id,file:(fileOf(r.fileId)||{}).title||'',fileId:r.fileId,action:(r.actionNeeded||'').slice(0,120),due:r.due,overdue:!!(r.due&&r.due<td),priority:r.priority}));
+  c.urgentTasks=quickTasks().filter(t=>!t.done).slice(0,60).map(t=>({id:t.id,title:t.title,date:t.date,priority:t.priority,fileId:t.fileId}));
   c.filesFull=FILES.slice(0,60).map(f=>({id:f.id,title:f.title,status:f.status,priority:f.priority,category:f.category,party:f.party,notes:(f.notes||'').slice(0,200)}));
-  c.userSwot=swotD().items.filter(i=>i.by==='user').map(i=>({q:i.q,text:i.text}));
   return c;
 }
 async function swotAnalyze(){
   if(SWOT_UI.busy) return; SWOT_UI.busy=true;
-  axOpen('🧭 تحليل SWOT بالذكاء الاصطناعي'); axLoading('أقرأ الملفات والإجراءات والمهام والخطط والمدفوعات وأحلّلها…');
-  const r=await axAsk('swot','حلّل وضع المستخدم (مستشار قانوني ومدير أعمال) من كامل بيانات المنصة في السياق، ثم ولّد تحليل SWOT بأسلوبك أنت — لا تنسخ نصوص المستخدم كما هي بل استنتج واربط ولخّص. 3 إلى 5 بنود لكل خانة: S قوة داخلية (إنجازات، مستندات قوية، التزام)، W ضعف داخلي (تأخر، ثغرات، تراكم)، O فرصة خارجية (مبادرات، مواعيد، إمكانيات)، T تهديد خارجي (دعاوى، مخالفات، مواعيد نظامية، التزامات مالية). اعتمد فقط على الوقائع في السياق ولا تختلق أسماء أو أرقامًا. لكل بند: text (جملة واضحة)، why (سبب وجيز من البيانات)، source (اسم الملف أو الخطة أو الإجراء الذي استندت إليه)، fileId إن وُجد من قائمة الملفات، وtask: مهمة عملية محددة يمكن للمستخدم إنجازها لتعزيز القوة أو معالجة الضعف أو اقتناص الفرصة أو درء التهديد: {title, type (من: '+Object.keys(URG_TYPES).join('، ')+'), priority (عاجل|متوسط|عادي), date (YYYY-MM-DD أو فارغ), notes}. وأضف summary: خلاصة من 3 إلى 5 أسطر بأهم الأولويات. المخطط: {"summary":"","items":[{"q":"S|W|O|T","text":"","why":"","source":"","fileId":"","task":{"title":"","type":"","priority":"","date":"","notes":""}}]}.',
-    'حلّل وولّد.',swotCtx(),{json:true,max:60000,temp:0.4});
+  axOpen('🧭 مصفوفة الأولويات بالذكاء الاصطناعي'); axLoading('أقرأ الملفات والإجراءات والمهام والخطط والمدفوعات وأرتّبها…');
+  const r=await axAsk('priority_matrix','أنت مساعد تنظيم وقت لمستشار قانوني ومدير أعمال. من كامل بيانات المنصة في السياق، ابنِ له مصفوفة أولويات (أيزنهاور) تضم أهم العناصر التي تستحق اهتمامه الآن: 1=عاجل ومهم (موعد قريب أو متأخر وأثره كبير: جلسات، مهل نظامية، سداد، مخاطر)، 2=عاجل غير مهم (مستعجل لكن أثره محدود: يمكن تفويضه أو إنجازه بسرعة)، 3=غير عاجل مهم (يبني المستقبل: تخطيط، وقاية، تحسين، متابعة استراتيجية)، 4=غير عاجل غير مهم (يمكن تأجيله أو إسقاطه). لكل عنصر: text (صياغتك أنت وليست نسخًا حرفيًا)، q، why (سبب وجيز من البيانات)، وإن كان العنصر موجودًا في السياق فأعد ref:{k:"round|task",id} (round للإجراءات المفتوحة openActions، task للمهام العاجلة urgentTasks) وfileId، وإن كان عنصرًا جديدًا تقترحه أنت فأعد task:{title,type (من: '+Object.keys(URG_TYPES).join('، ')+'),priority (عاجل|متوسط|عادي),date (YYYY-MM-DD أو فارغ),notes} ليُضاف كمهمة. ولّد أيضًا مهامًا جديدة ضرورية يغفل عنها المستخدم (خصوصًا في الربع 3). 3 إلى 6 عناصر لكل ربع إن وُجد ما يستحق، ولا تختلق وقائع أو أسماء. وأضف summary: 3 إلى 5 أسطر بما يبدأ به المستخدم اليوم. المخطط: {"summary":"","items":[{"q":1,"text":"","why":"","fileId":"","ref":{"k":"","id":""},"task":{"title":"","type":"","priority":"","date":"","notes":""}}]}.',
+    'رتّب وولّد.',swotCtx(),{json:true,max:60000,temp:0.35});
   SWOT_UI.busy=false;
   if(!r||!Array.isArray(r.items)||!r.items.length){ axFail(); return; }
-  const items=r.items.filter(i=>SWOT_Q[i.q]&&axStr(i.text)).map(i=>({q:i.q,text:axStr(i.text),why:axStr(i.why),source:axStr(i.source),fileId:i.fileId&&fileOf(i.fileId)?i.fileId:'',task:i.task&&axStr(i.task.title)?i.task:null}));
-  const ord=['S','W','O','T'].flatMap(q=>items.filter(i=>i.q===q));
-  axShow(`<div class="settings-desc" style="margin:0 0 6px">${esc(axStr(r.summary)).slice(0,600)}</div><div class="ax-picks">${ord.map((i,n)=>`<label class="ax-pick"><input type="checkbox" data-i="${n}" checked><div><b style="color:var(--${i.q==='S'?'green':i.q==='W'?'orange':i.q==='O'?'accent':'purple'})">${i.q}</b> <b>${esc(i.text)}</b><small>${esc(i.why)}${i.source?' — '+esc(i.source):''}</small>${i.task?`<small style="color:var(--accent)">⚡ ${esc(i.task.title)}${i.task.date?' ('+esc(i.task.date)+')':''}</small>`:''}</div></label>`).join('')}</div><label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px"><input type="checkbox" id="swotMk" checked> أضف المهام المقترحة للمحدد إلى «المهام العاجلة»</label><div class="settings-desc" style="margin-top:6px">يستبدل البنود الذكية السابقة (بنودك وما صنّفته أنت تبقى).</div>`,
+  const items=r.items.filter(i=>SWOT_Q[+i.q]&&axStr(i.text)).map(i=>{ const ref=i.ref&&i.ref.id&&swotTitle(i.ref.k,i.ref.id)?{k:i.ref.k,id:i.ref.id}:null; return {q:+i.q,text:axStr(i.text),why:axStr(i.why),fileId:i.fileId&&fileOf(i.fileId)?i.fileId:(ref?swotFileOf(ref.k,ref.id):''),ref,task:!ref&&i.task&&axStr(i.task.title)?i.task:null}; });
+  const ord=SWOT_ORD.flatMap(q=>items.filter(i=>i.q===q)); window._swotOrd=ord;
+  axShow(`<div class="settings-desc" style="margin:0 0 6px">${esc(axStr(r.summary)).slice(0,600)}</div><div class="ax-picks">${ord.map((i,n)=>`<label class="ax-pick"><input type="checkbox" data-i="${n}" checked><div><span class="swot-tag q${i.q}" style="color:var(--c);font-weight:700">${esc(SWOT_Q[i.q][0])}</span> <b>${esc(i.text)}</b><small>${esc(i.why)}</small>${i.ref?`<small style="color:var(--text-3)">موجود: ${esc(swotTitle(i.ref.k,i.ref.id).slice(0,70))}</small>`:''}${i.task?`<small style="color:var(--accent)">⚡ مهمة جديدة مقترحة${i.task.date?' ('+esc(i.task.date)+')':''}</small>`:''}</div></label>`).join('')}</div><label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px"><input type="checkbox" id="swotMk" checked> أضف المهام الجديدة المحددة إلى «المهام العاجلة»</label><div class="settings-desc" style="margin-top:6px">يستبدل بنود الذكاء السابقة (ما صنّفته أنت يدويًا يبقى).</div>`,
    [{label:'✅ أدرج المحدد',cls:'btn-filled',fn:async()=>{ const pk=axPicked(ord), mk=document.getElementById('swotMk').checked, d=swotD();
-      d.items=d.items.filter(i=>!(i.by==='ai'&&!i.src));
-      for(const i of pk){ const it={id:uid(),q:i.q,text:i.text,why:i.why,srcName:i.source,fileId:i.fileId,by:'ai',t:new Date().toISOString(),task:i.task?{title:i.task.title}:null};
-        if(mk&&i.task){ const x=await axMakeUrgent({title:i.task.title,type:i.task.type,priority:i.task.priority,date:i.task.date,notes:(i.task.notes||'')+'\n[SWOT '+i.q+'] '+i.text,fileId:i.fileId}); it.taskId=x.id; }
+      d.items=d.items.filter(i=>!(i.by==='ai')); let nt=0;
+      for(const i of pk){ const it={id:uid(),q:i.q,text:i.text,why:i.why,fileId:i.fileId,by:'ai',t:new Date().toISOString()};
+        if(i.ref){ if(d.items.some(x=>x.src&&x.src.k===i.ref.k&&x.src.id===i.ref.id)) continue; it.src={k:i.ref.k,id:i.ref.id,title:swotTitle(i.ref.k,i.ref.id)}; }
+        else if(i.task){ it.task={title:i.task.title}; if(mk){ const x=await axMakeUrgent({title:i.task.title,type:i.task.type,priority:i.task.priority,date:i.task.date,notes:(i.task.notes||'')+'\n['+SWOT_Q[i.q][0]+'] '+i.text,fileId:i.fileId}); it.taskId=x.id; it.src={k:'task',id:x.id,title:x.title}; nt++; } }
         d.items.push(it); }
-      d.sum=axStr(r.summary); d.t=new Date().toISOString(); swotSave(); axClose(); renderSwot(); _showToast('أُدرج '+pk.length+' بندًا'+(mk?' مع مهامها':''),'success'); }}]);
+      d.sum=axStr(r.summary); d.t=new Date().toISOString(); swotSave(); axClose(); swotRefresh(); _showToast('أُدرج '+pk.length+' عنصرًا'+(nt?' وأُضيفت '+nt+' مهام جديدة':''),'success'); }}]);
 }
+function swotQOpts(){ return [1,2,3,4].map(q=>[q,SWOT_Q[q][0]]); }
 function swotAddForm(){
-  plnForm({title:'إضافة بند SWOT',values:{q:'S',text:'',fileId:''},fields:[{k:'q',label:'الخانة',type:'select',opts:['S','W','O','T'].map(q=>[q,q+' — '+SWOT_Q[q][0]])},{k:'text',label:'البند',type:'textarea',full:true,req:true,mic:true,rows:3},{k:'fileId',label:'الملف ذو الصلة',type:'select',opts:[['','— بدون —'],...FILES.map(f=>[f.id,f.title])]}],
-    onSave:v=>{ swotD().items.push({id:uid(),q:v.q,text:v.text.trim(),fileId:v.fileId||'',by:'user',t:new Date().toISOString()}); swotSave(); renderSwot(); _showToast('تمت الإضافة','success'); }});
+  plnForm({title:'إضافة عنصر للمصفوفة',values:{q:1,text:'',fileId:''},fields:[{k:'q',label:'الربع',type:'select',opts:swotQOpts()},{k:'text',label:'العنصر',type:'textarea',full:true,req:true,mic:true,rows:3},{k:'fileId',label:'الملف ذو الصلة',type:'select',opts:[['','— بدون —'],...FILES.map(f=>[f.id,f.title])]}],
+    onSave:v=>{ swotD().items.push({id:uid(),q:+v.q,text:v.text.trim(),fileId:v.fileId||'',by:'user',t:new Date().toISOString()}); swotSave(); renderSwot(); _showToast('تمت الإضافة','success'); }});
 }
 function swotEdit(id){ const d=swotD(), it=d.items.find(i=>i.id===id); if(!it) return;
-  plnForm({title:'تعديل بند SWOT',values:{q:it.q,text:it.text},fields:[{k:'q',label:'الخانة',type:'select',opts:['S','W','O','T'].map(q=>[q,q+' — '+SWOT_Q[q][0]])},{k:'text',label:'البند',type:'textarea',full:true,req:true,rows:3}],
-    onSave:v=>{ it.q=v.q; it.text=v.text.trim(); swotSave(); swotRefresh(); },onDelete:()=>{ d.items=d.items.filter(i=>i!==it); swotSave(); swotRefresh(); }}); }
+  plnForm({title:'تعديل عنصر',values:{q:it.q,text:it.text},fields:[{k:'q',label:'الربع',type:'select',opts:swotQOpts()},{k:'text',label:'العنصر',type:'textarea',full:true,req:true,rows:3}],
+    onSave:v=>{ it.q=+v.q; it.text=v.text.trim(); swotSave(); swotRefresh(); },onDelete:()=>{ d.items=d.items.filter(i=>i!==it); swotSave(); swotRefresh(); }}); }
 function swotDel(id){ const d=swotD(); d.items=d.items.filter(i=>i.id!==id); swotSave(); swotRefresh(); }
 function swotFilter(v){ SWOT_UI.file=v; renderSwot(); }
 async function swotTaskNow(id){ const d=swotD(), it=d.items.find(i=>i.id===id); if(!it||!it.task||it.taskId) return;
-  const x=await axMakeUrgent({title:it.task.title,priority:'عاجل',notes:'[SWOT '+it.q+'] '+it.text,fileId:it.fileId}); it.taskId=x.id; swotSave(); renderSwot(); _showToast('أُضيفت إلى المهام العاجلة','success'); }
-function swotCopy(){ const d=swotD(); const t=['S','W','O','T'].map(q=>'## '+q+' — '+SWOT_Q[q][0]+'\n'+d.items.filter(i=>i.q===q).map(i=>'- '+i.text+(i.task?' ← '+i.task.title:'')).join('\n')).join('\n\n')+(d.sum?'\n\n'+d.sum:''); axCopy(t); }
+  const x=await axMakeUrgent({title:it.task.title,priority:'عاجل',notes:'['+SWOT_Q[it.q][0]+'] '+it.text,fileId:it.fileId}); it.taskId=x.id; it.src={k:'task',id:x.id,title:x.title}; swotSave(); renderSwot(); _showToast('أُضيفت إلى المهام العاجلة','success'); }
+function swotCopy(){ const d=swotD(); const t=SWOT_ORD.map(q=>'## '+SWOT_Q[q][0]+' ('+SWOT_Q[q][1]+')\n'+d.items.filter(i=>i.q===q).map(i=>'- '+i.text).join('\n')).join('\n\n')+(d.sum?'\n\n'+d.sum:''); axCopy(t); }
 function renderSwot(){
   const box=document.getElementById('swotBox'); if(!box) return; const d=swotD();
   const files=[...new Set(d.items.map(i=>i.fileId).filter(Boolean))];
   const L=d.items.filter(i=>!SWOT_UI.file||i.fileId===SWOT_UI.file);
   const q=k=>{ const li=L.filter(i=>i.q===k);
-    return `<div class="swot-q ${k}"><h3><span class="k">${k}</span>${SWOT_Q[k][0]}<span class="n">${li.length}</span></h3><div class="sub">${SWOT_Q[k][1]}</div>
-    ${li.map(i=>{ const f=i.fileId?fileOf(i.fileId):null; const srcT=i.src?(i.src.k==='round'?'إجراء':i.src.k==='plan'?'مهمة خطة':'مهمة')+': '+i.src.title:(f?'ملف: '+f.title:(i.srcName||''));
-      return `<div class="swot-it"><div class="tx" onclick="swotEdit('${i.id}')">${esc(i.text)}${i.why?`<div class="why">${esc(i.why)}</div>`:''}${srcT?`<small>${esc(srcT.slice(0,90))}</small>`:''}${i.task?`<span class="swot-tk">${i.taskId?'<span class="swot-chip">⚡ ضمن المهام العاجلة ✓</span>':`<button onclick="event.stopPropagation();swotTaskNow('${i.id}')">⚡ ${esc(i.task.title.slice(0,60))} — أضفها</button>`}</span>`:''}</div>
-      <span class="swot-chip ${i.by==='ai'?'ai':''}">${i.by==='ai'?'✨ ذكاء':(i.src?'مصنّف':'يدوي')}</span><button class="swot-x" onclick="swotDel('${i.id}')" title="حذف">✕</button></div>`; }).join('')||'<div class="empty-note" style="padding:8px">لا بنود.</div>'}
+    return `<div class="swot-q q${k}"><h3><span class="k">${k}</span>${SWOT_Q[k][0]}<span class="n">${li.length}</span></h3><div class="sub">${SWOT_Q[k][1]}</div>
+    ${li.map(i=>{ const f=i.fileId?fileOf(i.fileId):null; const srcT=i.src?(i.src.k==='round'?'إجراء':i.src.k==='plan'?'مهمة خطة':'مهمة')+': '+i.src.title:(f?'ملف: '+f.title:'');
+      return `<div class="swot-it"><div class="tx" onclick="swotEdit('${i.id}')">${esc(i.text)}${i.why?`<div class="why">${esc(i.why)}</div>`:''}${srcT&&srcT.slice(-12)!==i.text.slice(-12)?`<small>${esc(srcT.slice(0,90))}</small>`:''}${i.task&&!i.taskId?`<span class="swot-tk"><button onclick="event.stopPropagation();swotTaskNow('${i.id}')">⚡ ${esc(i.task.title.slice(0,60))} — أضفها كمهمة</button></span>`:(i.taskId?'<span class="swot-tk"><span class="swot-chip">⚡ ضمن المهام العاجلة ✓</span></span>':'')}</div>
+      <span class="swot-chip ${i.by==='ai'?'ai':''}">${i.by==='ai'?'✨ ذكاء':(i.src?'مصنّف':'يدوي')}</span><button class="swot-x" onclick="swotDel('${i.id}')" title="حذف">✕</button></div>`; }).join('')||'<div class="empty-note" style="padding:8px">لا عناصر.</div>'}
     </div>`; };
-  box.innerHTML=`<div class="swot-head"><h2>🧭 تحليل SWOT</h2>${d.t?`<span class="swot-chip">آخر تحليل: ${esc(fmtDate(d.t.slice(0,10)))}</span>`:''}<span class="sp"></span>
+  box.innerHTML=`<div class="swot-head"><h2>🧭 مصفوفة الأولويات</h2>${d.t?`<span class="swot-chip">آخر ترتيب: ${esc(fmtDate(d.t.slice(0,10)))}</span>`:''}<span class="sp"></span>
     ${files.length?`<select class="oc-select" onchange="swotFilter(this.value)"><option value="">كل الملفات</option>${files.map(f=>`<option value="${f}" ${SWOT_UI.file===f?'selected':''}>${esc((fileOf(f)||{}).title||'')}</option>`).join('')}</select>`:''}
-    <button class="btn btn-glass btn-sm" onclick="swotAddForm()">+ إضافة يدوية</button><button class="btn btn-glass btn-sm" onclick="swotCopy()">📋 نسخ</button><button class="btn btn-filled btn-sm" onclick="swotAnalyze()">✨ حلّل بالذكاء الاصطناعي</button></div>
-    <div class="swot-grid">${['S','W','O','T'].map(q).join('')}</div>${d.sum?`<div class="swot-sum"><b>✨ خلاصة الذكاء الاصطناعي:</b><br>${esc(d.sum).replace(/\n/g,'<br>')}</div>`:''}`;
+    <button class="btn btn-glass btn-sm" onclick="swotAddForm()">+ إضافة يدوية</button><button class="btn btn-glass btn-sm" onclick="swotCopy()">📋 نسخ</button><button class="btn btn-filled btn-sm" onclick="swotAnalyze()">✨ رتّب بالذكاء الاصطناعي</button></div>
+    <div class="swot-grid">${SWOT_ORD.map(q).join('')}</div>${d.sum?`<div class="swot-sum"><b>✨ ابدأ بـ:</b><br>${esc(d.sum).replace(/\n/g,'<br>')}</div>`:''}`;
 }
 
 /* ====================== GLOBAL COMMAND BAR ====================== */
