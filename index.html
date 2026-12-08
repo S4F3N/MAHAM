@@ -706,7 +706,7 @@
   .swot-it{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-radius:12px;background:var(--surface-2);margin-bottom:6px;font-size:13px;line-height:1.55}
   .swot-it .tx{flex:1;cursor:pointer}.swot-it small{display:block;color:var(--text-3);font-size:11px;margin-top:2px}.swot-it .why{color:var(--text-2);font-size:12px}
   .swot-chip{font-size:10.5px;padding:1px 8px;border-radius:99px;border:1px solid var(--border);color:var(--text-2);white-space:nowrap}.swot-chip.ai{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
-  .swot-x{color:var(--text-3);cursor:pointer;font-size:14px;background:none;border:0}.swot-add{width:100%;border:1px dashed var(--border);background:none;color:var(--text-3);border-radius:12px;padding:7px;font:inherit;font-size:12.5px;cursor:pointer}
+  .swot-acts{display:flex;gap:2px;align-items:center}.swot-acts .swot-x{padding:2px 5px;border-radius:8px}.swot-acts .swot-x:hover{background:var(--surface-1);color:var(--accent)}.swot-x{color:var(--text-3);cursor:pointer;font-size:14px;background:none;border:0}.swot-add{width:100%;border:1px dashed var(--border);background:none;color:var(--text-3);border-radius:12px;padding:7px;font:inherit;font-size:12.5px;cursor:pointer}
   .swot-sum{background:var(--surface-1);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px;margin-top:12px;font-size:13px;line-height:1.8}.swot-sum b{color:var(--accent)}
   .swot-b.on{font-weight:700;border-color:var(--c);color:var(--c)}
   .swot-tk{display:inline-flex;gap:6px;margin-top:4px}.swot-tk button{font-size:11.5px;padding:2px 10px;border-radius:99px;border:1px solid var(--border);background:none;color:var(--accent);cursor:pointer;font-family:var(--font-body)}
@@ -6583,6 +6583,22 @@ async function swotAnalyze(){
         d.items.push(it); }
       d.sum=axStr(r.summary); d.t=new Date().toISOString(); swotSave(); axClose(); swotRefresh(); _showToast('أُدرج '+pk.length+' عنصرًا'+(nt?' وأُضيفت '+nt+' مهام جديدة':''),'success'); }}]);
 }
+function swotTab(t){ const b=document.querySelector('nav.tabs button[data-tab="'+t+'"]'); if(b) b.click(); }
+function swotGo(id){
+  const it=swotD().items.find(i=>i.id===id); if(!it) return;
+  const s=it.src;
+  if(s&&s.k==='round'){ const r=ROUNDS.find(x=>x.id===s.id); if(!r){ _showToast('الإجراء محذوف أو غير موجود','error'); return; } goToFile(r.fileId); setTimeout(()=>openRoundModal(s.id),150); return; }
+  if(s&&s.k==='task'){ const t=TASKS.find(x=>x.id===s.id); if(!t){ _showToast('المهمة محذوفة أو غير موجودة','error'); return; }
+    if(t.quick){ swotTab('urgent'); setTimeout(()=>openUrgentModal(s.id),150); } else { swotTab('tasks'); setTimeout(()=>openTaskModal(s.id),150); } return; }
+  if(s&&s.k==='plan'){ const p=PLANS.find(x=>(x.tasks||[]).some(t=>t.id===s.id)); if(!p){ _showToast('المهمة غير موجودة','error'); return; } swotTab('plans'); setTimeout(()=>{ plnOpen(p.id,'tasks'); setTimeout(()=>plnEditTask(p.id,s.id),60); },120); return; }
+  if(it.fileId&&fileOf(it.fileId)){ goToFile(it.fileId); return; }
+  _showToast('لا توجد مهمة مرتبطة بهذا البند بعد — أضفها أولًا بزر ⚡','info');
+}
+function swotMove(id){
+  const d=swotD(), it=d.items.find(i=>i.id===id); if(!it) return; axOpen('⇄ نقل إلى ربع آخر');
+  axShow(`<div class="settings-desc" style="margin:0 0 10px">${esc(it.text.slice(0,120))}</div><div class="swot-pick">${[1,2,3,4].map(q=>`<button class="swot-tag q${q}" onclick="swotMoveTo('${id}',${q})"><i></i><b>${SWOT_Q[q][0]}</b> <small style="color:var(--text-3)">— ${SWOT_Q[q][1]}</small>${it.q===q?' ✓':''}</button>`).join('')}</div>`,[]);
+}
+function swotMoveTo(id,q){ const it=swotD().items.find(i=>i.id===id); if(!it) return; it.q=q; swotSave(); axClose(); swotRefresh(); }
 function swotQOpts(){ return [1,2,3,4].map(q=>[q,SWOT_Q[q][0]]); }
 function swotAddForm(){
   plnForm({title:'إضافة عنصر للمصفوفة',values:{q:1,text:'',fileId:''},fields:[{k:'q',label:'الربع',type:'select',opts:swotQOpts()},{k:'text',label:'العنصر',type:'textarea',full:true,req:true,mic:true,rows:3},{k:'fileId',label:'الملف ذو الصلة',type:'select',opts:[['','— بدون —'],...FILES.map(f=>[f.id,f.title])]}],
@@ -6604,7 +6620,7 @@ function renderSwot(){
     return `<div class="swot-q q${k}"><h3><span class="k">${k}</span>${SWOT_Q[k][0]}<span class="n">${li.length}</span></h3><div class="sub">${SWOT_Q[k][1]}</div>
     ${li.map(i=>{ const f=i.fileId?fileOf(i.fileId):null; const srcT=i.src?(i.src.k==='round'?'إجراء':i.src.k==='plan'?'مهمة خطة':'مهمة')+': '+i.src.title:(f?'ملف: '+f.title:'');
       return `<div class="swot-it"><div class="tx" onclick="swotEdit('${i.id}')">${esc(i.text)}${i.why?`<div class="why">${esc(i.why)}</div>`:''}${srcT&&srcT.slice(-12)!==i.text.slice(-12)?`<small>${esc(srcT.slice(0,90))}</small>`:''}${i.task&&!i.taskId?`<span class="swot-tk"><button onclick="event.stopPropagation();swotTaskNow('${i.id}')">⚡ ${esc(i.task.title.slice(0,60))} — أضفها كمهمة</button></span>`:(i.taskId?'<span class="swot-tk"><span class="swot-chip">⚡ ضمن المهام العاجلة ✓</span></span>':'')}</div>
-      <span class="swot-chip ${i.by==='ai'?'ai':''}">${i.by==='ai'?'✨ ذكاء':(i.src?'مصنّف':'يدوي')}</span><button class="swot-x" onclick="swotDel('${i.id}')" title="حذف">✕</button></div>`; }).join('')||'<div class="empty-note" style="padding:8px">لا عناصر.</div>'}
+      <span class="swot-chip ${i.by==='ai'?'ai':''}">${i.by==='ai'?'✨ ذكاء':(i.src?'مصنّف':'يدوي')}</span><span class="swot-acts"><button class="swot-x" onclick="swotGo('${i.id}')" title="${i.src?'الانتقال إلى المهمة':(i.fileId?'فتح الملف':'لا مهمة مرتبطة')}" ${i.src||i.fileId?'':'disabled style="opacity:.3"'}>↗</button><button class="swot-x" onclick="swotMove('${i.id}')" title="نقل إلى ربع آخر">⇄</button><button class="swot-x" onclick="swotEdit('${i.id}')" title="تعديل">✎</button><button class="swot-x" onclick="swotDel('${i.id}')" title="حذف من المصفوفة">✕</button></span></div>`; }).join('')||'<div class="empty-note" style="padding:8px">لا عناصر.</div>'}
     </div>`; };
   box.innerHTML=`<div class="swot-head"><h2>🧭 مصفوفة الأولويات</h2>${d.t?`<span class="swot-chip">آخر ترتيب: ${esc(fmtDate(d.t.slice(0,10)))}</span>`:''}<span class="sp"></span>
     ${files.length?`<select class="oc-select" onchange="swotFilter(this.value)"><option value="">كل الملفات</option>${files.map(f=>`<option value="${f}" ${SWOT_UI.file===f?'selected':''}>${esc((fileOf(f)||{}).title||'')}</option>`).join('')}</select>`:''}
