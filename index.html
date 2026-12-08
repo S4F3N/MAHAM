@@ -710,6 +710,7 @@
   .swot-sum{background:var(--surface-1);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px;margin-top:12px;font-size:13px;line-height:1.8}.swot-sum b{color:var(--accent)}
   .swot-b.on{font-weight:700;border-color:var(--c);color:var(--c)}
   .swot-tk{display:inline-flex;gap:6px;margin-top:4px}.swot-tk button{font-size:11.5px;padding:2px 10px;border-radius:99px;border:1px solid var(--border);background:none;color:var(--accent);cursor:pointer;font-family:var(--font-body)}
+  .swot-grip{cursor:grab;color:var(--text-3);font-size:15px;line-height:1.4;touch-action:none;user-select:none;padding:0 2px}.swot-it{touch-action:pan-y}.swot-it.dragging{opacity:.35}.swot-ghost{position:fixed;z-index:10050;pointer-events:none;opacity:.92;box-shadow:0 14px 34px rgba(0,0,0,.4);transform:rotate(-1.2deg);background:var(--surface-3);border:1px solid var(--accent);border-radius:12px;padding:8px 10px;font-size:13px;max-width:360px}.swot-q.drop{outline:2px dashed var(--c);outline-offset:-3px;background:color-mix(in srgb,var(--c) 10%,var(--surface-1))}.swot-it{cursor:grab}
   .swot-pick{display:grid;gap:8px}.swot-pick button{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-1);font:inherit;cursor:pointer;text-align:right}
   .swot-pick button i{width:12px;height:12px;border-radius:4px;background:var(--c)}
 
@@ -6599,6 +6600,38 @@ function swotMove(id){
   axShow(`<div class="settings-desc" style="margin:0 0 10px">${esc(it.text.slice(0,120))}</div><div class="swot-pick">${[1,2,3,4].map(q=>`<button class="swot-tag q${q}" onclick="swotMoveTo('${id}',${q})"><i></i><b>${SWOT_Q[q][0]}</b> <small style="color:var(--text-3)">— ${SWOT_Q[q][1]}</small>${it.q===q?' ✓':''}</button>`).join('')}</div>`,[]);
 }
 function swotMoveTo(id,q){ const it=swotD().items.find(i=>i.id===id); if(!it) return; it.q=q; swotSave(); axClose(); swotRefresh(); }
+
+/* سحب وإفلات بين أرباع المصفوفة (فأرة ولمس) */
+(function(){
+  let D=null, suppress=false;
+  const qAt=(x,y)=>{ const e=document.elementFromPoint(x,y); return e&&e.closest?e.closest('.swot-q'):null; };
+  function clear(){ document.querySelectorAll('.swot-q.drop').forEach(e=>e.classList.remove('drop')); }
+  document.addEventListener('pointerdown',e=>{
+    const it=e.target.closest&&e.target.closest('.swot-it'); if(!it||e.button>0) return;
+    if(e.target.closest('button,select,input,a')) return;
+    if(e.pointerType!=='mouse'&&!e.target.closest('.swot-grip')) return;
+    D={id:it.dataset.id,el:it,sx:e.clientX,sy:e.clientY,on:false,ghost:null,pid:e.pointerId};
+  },true);
+  document.addEventListener('pointermove',e=>{
+    if(!D||e.pointerId!==D.pid) return;
+    if(!D.on){ if(Math.hypot(e.clientX-D.sx,e.clientY-D.sy)<7) return; D.on=true; D.el.classList.add('dragging');
+      const g=D.el.cloneNode(true); g.className='swot-ghost'; g.style.width=Math.min(D.el.offsetWidth,360)+'px'; document.body.appendChild(g); D.ghost=g; try{ document.body.style.userSelect='none'; }catch(_){} }
+    e.preventDefault();
+    D.ghost.style.left=(e.clientX-40)+'px'; D.ghost.style.top=(e.clientY-18)+'px';
+    clear(); const q=qAt(e.clientX,e.clientY); if(q) q.classList.add('drop');
+    const m=70; if(e.clientY<m+60) window.scrollBy(0,-14); else if(e.clientY>innerHeight-m) window.scrollBy(0,14);
+  },{passive:false,capture:true});
+  function end(e,cancel){
+    if(!D||(e&&e.pointerId!==D.pid)) return; const d=D; D=null;
+    if(!d.on) return; suppress=true; setTimeout(()=>suppress=false,60);
+    d.el.classList.remove('dragging'); if(d.ghost) d.ghost.remove(); clear(); document.body.style.userSelect='';
+    if(cancel) return; const q=qAt(e.clientX,e.clientY); if(!q) return; const nq=+q.dataset.q, it=swotD().items.find(i=>i.id===d.id);
+    if(it&&it.q!==nq){ it.q=nq; swotSave(); swotRefresh(); _showToast('نُقل إلى: '+SWOT_Q[nq][0],'success'); }
+  }
+  document.addEventListener('pointerup',e=>end(e,false),true);
+  document.addEventListener('pointercancel',e=>end(e,true),true);
+  document.addEventListener('click',e=>{ if(suppress){ e.stopPropagation(); e.preventDefault(); } },true);
+})();
 function swotQOpts(){ return [1,2,3,4].map(q=>[q,SWOT_Q[q][0]]); }
 function swotAddForm(){
   plnForm({title:'إضافة عنصر للمصفوفة',values:{q:1,text:'',fileId:''},fields:[{k:'q',label:'الربع',type:'select',opts:swotQOpts()},{k:'text',label:'العنصر',type:'textarea',full:true,req:true,mic:true,rows:3},{k:'fileId',label:'الملف ذو الصلة',type:'select',opts:[['','— بدون —'],...FILES.map(f=>[f.id,f.title])]}],
@@ -6617,9 +6650,9 @@ function renderSwot(){
   const files=[...new Set(d.items.map(i=>i.fileId).filter(Boolean))];
   const L=d.items.filter(i=>!SWOT_UI.file||i.fileId===SWOT_UI.file);
   const q=k=>{ const li=L.filter(i=>i.q===k);
-    return `<div class="swot-q q${k}"><h3><span class="k">${k}</span>${SWOT_Q[k][0]}<span class="n">${li.length}</span></h3><div class="sub">${SWOT_Q[k][1]}</div>
+    return `<div class="swot-q q${k}" data-q="${k}"><h3><span class="k">${k}</span>${SWOT_Q[k][0]}<span class="n">${li.length}</span></h3><div class="sub">${SWOT_Q[k][1]}</div>
     ${li.map(i=>{ const f=i.fileId?fileOf(i.fileId):null; const srcT=i.src?(i.src.k==='round'?'إجراء':i.src.k==='plan'?'مهمة خطة':'مهمة')+': '+i.src.title:(f?'ملف: '+f.title:'');
-      return `<div class="swot-it"><div class="tx" onclick="swotEdit('${i.id}')">${esc(i.text)}${i.why?`<div class="why">${esc(i.why)}</div>`:''}${srcT&&srcT.slice(-12)!==i.text.slice(-12)?`<small>${esc(srcT.slice(0,90))}</small>`:''}${i.task&&!i.taskId?`<span class="swot-tk"><button onclick="event.stopPropagation();swotTaskNow('${i.id}')">⚡ ${esc(i.task.title.slice(0,60))} — أضفها كمهمة</button></span>`:(i.taskId?'<span class="swot-tk"><span class="swot-chip">⚡ ضمن المهام العاجلة ✓</span></span>':'')}</div>
+      return `<div class="swot-it" data-id="${i.id}"><span class="swot-grip" title="اسحب لنقله بين الأرباع">⠿</span><div class="tx" onclick="swotEdit('${i.id}')">${esc(i.text)}${i.why?`<div class="why">${esc(i.why)}</div>`:''}${srcT&&srcT.slice(-12)!==i.text.slice(-12)?`<small>${esc(srcT.slice(0,90))}</small>`:''}${i.task&&!i.taskId?`<span class="swot-tk"><button onclick="event.stopPropagation();swotTaskNow('${i.id}')">⚡ ${esc(i.task.title.slice(0,60))} — أضفها كمهمة</button></span>`:(i.taskId?'<span class="swot-tk"><span class="swot-chip">⚡ ضمن المهام العاجلة ✓</span></span>':'')}</div>
       <span class="swot-chip ${i.by==='ai'?'ai':''}">${i.by==='ai'?'✨ ذكاء':(i.src?'مصنّف':'يدوي')}</span><span class="swot-acts"><button class="swot-x" onclick="swotGo('${i.id}')" title="${i.src?'الانتقال إلى المهمة':(i.fileId?'فتح الملف':'لا مهمة مرتبطة')}" ${i.src||i.fileId?'':'disabled style="opacity:.3"'}>↗</button><button class="swot-x" onclick="swotMove('${i.id}')" title="نقل إلى ربع آخر">⇄</button><button class="swot-x" onclick="swotEdit('${i.id}')" title="تعديل">✎</button><button class="swot-x" onclick="swotDel('${i.id}')" title="حذف من المصفوفة">✕</button></span></div>`; }).join('')||'<div class="empty-note" style="padding:8px">لا عناصر.</div>'}
     </div>`; };
   box.innerHTML=`<div class="swot-head"><h2>🧭 مصفوفة الأولويات</h2>${d.t?`<span class="swot-chip">آخر ترتيب: ${esc(fmtDate(d.t.slice(0,10)))}</span>`:''}<span class="sp"></span>
