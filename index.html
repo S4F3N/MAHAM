@@ -710,6 +710,7 @@
   .swot-sum{background:var(--surface-1);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px;margin-top:12px;font-size:13px;line-height:1.8}.swot-sum b{color:var(--accent)}
   .swot-b.on{font-weight:700;border-color:var(--c);color:var(--c)}
   .swot-tk{display:inline-flex;gap:6px;margin-top:4px}.swot-tk button{font-size:11.5px;padding:2px 10px;border-radius:99px;border:1px solid var(--border);background:none;color:var(--accent);cursor:pointer;font-family:var(--font-body)}
+  .sel-search{width:100%;margin-bottom:6px;padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface-1);color:var(--text-1);font:inherit;font-size:13px}.sel-search:focus{outline:none;border-color:var(--accent)}
   .swot-grip{cursor:grab;color:var(--text-3);font-size:15px;line-height:1.4;touch-action:none;user-select:none;padding:0 2px}.swot-it{touch-action:pan-y}.swot-it.dragging{opacity:.35}.swot-ghost{position:fixed;z-index:10050;pointer-events:none;opacity:.92;box-shadow:0 14px 34px rgba(0,0,0,.4);transform:rotate(-1.2deg);background:var(--surface-3);border:1px solid var(--accent);border-radius:12px;padding:8px 10px;font-size:13px;max-width:360px}.swot-q.drop{outline:2px dashed var(--c);outline-offset:-3px;background:color-mix(in srgb,var(--c) 10%,var(--surface-1))}.swot-it{cursor:grab}
   .swot-pick{display:grid;gap:8px}.swot-pick button{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-1);font:inherit;cursor:pointer;text-align:right}
   .swot-pick button i{width:12px;height:12px;border-radius:4px;background:var(--c)}
@@ -1617,7 +1618,7 @@
     </div>
     <div class="form-2col">
       <div class="form-row"><label>الأولوية</label><select id="tPriority"><option value="عاجل">عاجل</option><option value="متوسط" selected>متوسط</option><option value="عادي">عادي</option></select></div>
-      <div class="form-row"><label>مرتبطة بملف (اختياري)</label><select id="tFile"><option value="">— بدون ربط —</option></select></div>
+      <div class="form-row"><label>مرتبطة بملف (اختياري)</label><input type="search" class="sel-search" id="tFileQ" placeholder="🔎 ابحث بين الملفات بالاسم…" autocomplete="off" oninput="selSearch('tFile')" onkeydown="selSearchKey(event,'tFile')"><select id="tFile"><option value="">— بدون ربط —</option></select></div>
     </div>
     <div class="nf-wrap">
       <label class="nf-check"><input type="checkbox" id="tNewFile" onchange="nfToggle('t')"> 📁 إنشاء ملف جديد بهذه المهمة (وتُربط به مهامّ أخرى لاحقًا)</label>
@@ -1651,7 +1652,7 @@
         <div class="form-row"><label>المجموعة</label><select id="nGroup" onchange="nLinkChanged('group')"></select></div>
         <div class="form-row"><label>التصنيف</label><select id="nCat" onchange="nLinkChanged('cat')"></select></div>
       </div>
-      <div class="form-row"><label>الملف</label><select id="nFile" onchange="nLinkChanged('file')"></select></div>
+      <div class="form-row"><label>الملف</label><input type="search" class="sel-search" id="nFileQ" placeholder="🔎 ابحث بين الملفات بالاسم…" autocomplete="off" oninput="selSearch('nFile')" onkeydown="selSearchKey(event,'nFile')"><select id="nFile" onchange="nLinkChanged('file')"></select></div>
       <label class="nf-check"><input type="checkbox" id="nNewFile" onchange="nfToggle('n')"> 📁 إنشاء ملف جديد بهذه المهمة</label>
       <div class="nf-box" id="nNfBox" style="display:none">
         <div class="form-row"><label>اسم الملف</label><input type="text" id="nNfTitle" placeholder="اسم الملف الجديد"></div>
@@ -1701,7 +1702,7 @@
       <div class="form-row"><label>مهمة أم (لجعل هذه مهمة فرعية)</label><select id="uParent" onchange="urgParentChanged()"></select></div>
       <div class="form-row"><label>المجموعة</label><select id="uGroup" onchange="urgLinkChanged('group')"></select></div>
       <div class="form-row"><label>التصنيف</label><select id="uCat" onchange="urgLinkChanged('cat')"></select></div>
-      <div class="form-row" style="margin-bottom:4px;"><label>الملف</label><select id="uFile" onchange="urgLinkChanged('file')"></select></div>
+      <div class="form-row" style="margin-bottom:4px;"><label>الملف</label><input type="search" class="sel-search" id="uFileQ" placeholder="🔎 ابحث بين الملفات بالاسم…" autocomplete="off" oninput="selSearch('uFile')" onkeydown="selSearchKey(event,'uFile')"><select id="uFile" onchange="urgLinkChanged('file')"></select></div>
       <div class="settings-desc" id="uLinkNote" style="margin:6px 0 8px;"></div>
       <div class="nf-wrap">
       <label class="nf-check"><input type="checkbox" id="uNewFile" onchange="nfToggle('u')"> 📁 إنشاء ملف جديد بهذه المهمة (وتُربط به مهامّ أخرى لاحقًا)</label>
@@ -6632,6 +6633,22 @@ function swotMoveTo(id,q){ const it=swotD().items.find(i=>i.id===id); if(!it) re
   document.addEventListener('pointercancel',e=>end(e,true),true);
   document.addEventListener('click',e=>{ if(suppress){ e.stopPropagation(); e.preventDefault(); } },true);
 })();
+
+/* بحث داخل قوائم اختيار الملف في نماذج المهام */
+const _selCache={};
+function _selWatch(id){ const s=document.getElementById(id); if(!s||s._w) return; s._w=1;
+  new MutationObserver(()=>{ if(s._mine) return; _selCache[id]=null; const q=document.getElementById(id+'Q'); if(q) q.value=''; }).observe(s,{childList:true}); }
+function selSearch(id){
+  const s=document.getElementById(id), q=document.getElementById(id+'Q'); if(!s||!q) return; _selWatch(id);
+  if(!_selCache[id]) _selCache[id]=[...s.options].map(o=>({v:o.value,t:o.textContent}));
+  const all=_selCache[id], cur=s.value, term=q.value.trim().toLowerCase();
+  const norm=t=>String(t).toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');
+  const tt=norm(term); const keep=all.filter((o,i)=>i===0&&o.v===''||!tt||norm(o.t).includes(tt)||o.v===cur);
+  s._mine=true; s.innerHTML=''; keep.forEach(o=>{ const e=document.createElement('option'); e.value=o.v; e.textContent=o.t; s.appendChild(e); }); s.value=cur; s._mine=false;
+  const n=keep.filter(o=>o.v!==''&&o.v!==cur).length; q.placeholder=tt?('🔎 '+(n+(cur?1:0))+' نتيجة'):'🔎 ابحث بين الملفات بالاسم…';
+  if(tt&&keep.length===2&&keep[1].v!==cur){ s.value=keep[1].v; s.dispatchEvent(new Event('change')); }
+}
+function selSearchKey(e,id){ if(e.key!=='Enter') return; e.preventDefault(); const s=document.getElementById(id); if(!s) return; const o=[...s.options].find(x=>x.value&&x.value!==s.value)||[...s.options].find(x=>x.value); if(o&&s.value===''){ s.value=o.value; s.dispatchEvent(new Event('change')); } s.focus(); }
 function swotQOpts(){ return [1,2,3,4].map(q=>[q,SWOT_Q[q][0]]); }
 function swotAddForm(){
   plnForm({title:'إضافة عنصر للمصفوفة',values:{q:1,text:'',fileId:''},fields:[{k:'q',label:'الربع',type:'select',opts:swotQOpts()},{k:'text',label:'العنصر',type:'textarea',full:true,req:true,mic:true,rows:3},{k:'fileId',label:'الملف ذو الصلة',type:'select',opts:[['','— بدون —'],...FILES.map(f=>[f.id,f.title])]}],
