@@ -738,6 +738,7 @@
   .swot-b.on{font-weight:700;border-color:var(--c);color:var(--c)}
   .swot-tk{display:inline-flex;gap:6px;margin-top:4px}.swot-tk button{font-size:11.5px;padding:2px 10px;border-radius:99px;border:1px solid var(--border);background:none;color:var(--accent);cursor:pointer;font-family:var(--font-body)}
   .sel-search{width:100%;margin-bottom:6px;padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface-1);color:var(--text-1);font:inherit;font-size:13px}.sel-search:focus{outline:none;border-color:var(--accent)}
+  .swot-it.is-done .tx{text-decoration:line-through;opacity:.55;}
   .swot-grip{cursor:grab;color:var(--text-3);font-size:15px;line-height:1.4;touch-action:none;user-select:none;padding:0 2px}.swot-it{touch-action:pan-y}.swot-it.dragging{opacity:.35}.swot-ghost{position:fixed;z-index:10050;pointer-events:none;opacity:.92;box-shadow:0 14px 34px rgba(0,0,0,.4);transform:rotate(-1.2deg);background:var(--surface-3);border:1px solid var(--accent);border-radius:12px;padding:8px 10px;font-size:13px;max-width:360px}.swot-q.drop{outline:2px dashed var(--c);outline-offset:-3px;background:color-mix(in srgb,var(--c) 10%,var(--surface-1))}.swot-it{cursor:grab}
   .swot-pick{display:grid;gap:8px}.swot-pick button{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-1);font:inherit;cursor:pointer;text-align:right}
   .swot-pick button i{width:12px;height:12px;border-radius:4px;background:var(--c)}
@@ -6814,7 +6815,12 @@ async function mailSend(){
 /* ====================== مصفوفة الأولويات (عاجل/مهم) ====================== */
 const SWOT_Q={1:['عاجل ومهم','افعلها الآن'],2:['عاجل غير مهم','فوّضها أو أنجزها بسرعة'],3:['غير عاجل مهم','جدولها وخطّط لها'],4:['غير عاجل غير مهم','أجّلها أو أسقطها']};
 const SWOT_ORD=[1,3,2,4];
-const SWOT_UI={file:'',busy:false};
+const SWOT_UI={file:'',busy:false,showDone:false};
+function swotDone(i){ const k=i.src&&i.src.k, id=i.src&&i.src.id; if(!k) return false;
+  if(k==='round'){ const r=ROUNDS.find(x=>x.id===id); return !!r&&r.exec==='تم'; }
+  if(k==='task'){ const t=TASKS.find(x=>x.id===id); return !!t&&!!t.done; }
+  if(k==='plan'){ for(const p of PLANS){ const t=(p.tasks||[]).find(x=>x.id===id); if(t) return t.status==='تم'; } }
+  return false; }
 function swotD(){ if(!APP_SETTINGS.swot||APP_SETTINGS.swot.v!==2) APP_SETTINGS.swot={v:2,items:[],sum:'',t:''}; return APP_SETTINGS.swot; }
 function swotSave(){ persistAppSettings(); }
 function swotTitle(k,id){
@@ -6950,14 +6956,16 @@ function swotCopy(){ const d=swotD(); const t=SWOT_ORD.map(q=>'## '+SWOT_Q[q][0]
 function renderSwot(){
   const box=document.getElementById('swotBox'); if(!box) return; const d=swotD();
   const files=[...new Set(d.items.map(i=>i.fileId).filter(Boolean))];
-  const L=d.items.filter(i=>!SWOT_UI.file||i.fileId===SWOT_UI.file);
+  const nDone=d.items.filter(swotDone).length;
+  const L=d.items.filter(i=>(!SWOT_UI.file||i.fileId===SWOT_UI.file)&&(SWOT_UI.showDone||!swotDone(i)));
   const q=k=>{ const li=L.filter(i=>i.q===k);
     return `<div class="swot-q q${k}" data-q="${k}"><h3><span class="k">${k}</span>${SWOT_Q[k][0]}<span class="n">${li.length}</span></h3><div class="sub">${SWOT_Q[k][1]}</div>
     ${li.map(i=>{ const f=i.fileId?fileOf(i.fileId):null; const srcT=i.src?(i.src.k==='round'?'إجراء':i.src.k==='plan'?'مهمة خطة':'مهمة')+': '+i.src.title:(f?'ملف: '+f.title:'');
-      return `<div class="swot-it" data-id="${i.id}"><span class="swot-grip" title="اسحب لنقله بين الأرباع">⠿</span><div class="tx" onclick="swotEdit('${i.id}')">${esc(i.text)}${i.why?`<div class="why">${esc(i.why)}</div>`:''}${srcT&&srcT.slice(-12)!==i.text.slice(-12)?`<small>${esc(srcT.slice(0,90))}</small>`:''}${i.task&&!i.taskId?`<span class="swot-tk"><button onclick="event.stopPropagation();swotTaskNow('${i.id}')">⚡ ${esc(i.task.title.slice(0,60))} — أضفها كمهمة</button></span>`:(i.taskId?'<span class="swot-tk"><span class="swot-chip">⚡ ضمن المهام العاجلة ✓</span></span>':'')}</div>
+      return `<div class="swot-it${swotDone(i)?' is-done':''}" data-id="${i.id}"><span class="swot-grip" title="اسحب لنقله بين الأرباع">⠿</span><div class="tx" onclick="swotEdit('${i.id}')">${esc(i.text)}${i.why?`<div class="why">${esc(i.why)}</div>`:''}${srcT&&srcT.slice(-12)!==i.text.slice(-12)?`<small>${esc(srcT.slice(0,90))}</small>`:''}${i.task&&!i.taskId?`<span class="swot-tk"><button onclick="event.stopPropagation();swotTaskNow('${i.id}')">⚡ ${esc(i.task.title.slice(0,60))} — أضفها كمهمة</button></span>`:(i.taskId?'<span class="swot-tk"><span class="swot-chip">⚡ ضمن المهام العاجلة ✓</span></span>':'')}</div>
       <span class="swot-chip ${i.by==='ai'?'ai':''}">${i.by==='ai'?'✨ ذكاء':(i.src?'مصنّف':'يدوي')}</span><span class="swot-acts"><button class="swot-x" onclick="swotGo('${i.id}')" title="${i.src?'الانتقال إلى المهمة':(i.fileId?'فتح الملف':'لا مهمة مرتبطة')}" ${i.src||i.fileId?'':'disabled style="opacity:.3"'}>↗</button><button class="swot-x" onclick="swotMove('${i.id}')" title="نقل إلى ربع آخر">⇄</button><button class="swot-x" onclick="swotEdit('${i.id}')" title="تعديل">✎</button><button class="swot-x" onclick="swotDel('${i.id}')" title="حذف من المصفوفة">✕</button></span></div>`; }).join('')||'<div class="empty-note" style="padding:8px">لا عناصر.</div>'}
     </div>`; };
   box.innerHTML=`<div class="swot-head"><h2>🧭 مصفوفة الأولويات</h2>${d.t?`<span class="swot-chip">آخر ترتيب: ${esc(fmtDate(d.t.slice(0,10)))}</span>`:''}<span class="sp"></span>
+    ${nDone?`<button class="btn btn-glass btn-sm" onclick="SWOT_UI.showDone=!SWOT_UI.showDone;renderSwot()">${SWOT_UI.showDone?'إخفاء المنجز':'إظهار المنجز ('+nDone+')'}</button>`:''}
     ${files.length?`<select class="oc-select" onchange="swotFilter(this.value)"><option value="">كل الملفات</option>${files.map(f=>`<option value="${f}" ${SWOT_UI.file===f?'selected':''}>${esc((fileOf(f)||{}).title||'')}</option>`).join('')}</select>`:''}
     <button class="btn btn-glass btn-sm" onclick="swotAddForm()">+ إضافة يدوية</button><button class="btn btn-glass btn-sm" onclick="swotCopy()">📋 نسخ</button><button class="btn btn-filled btn-sm" onclick="swotAnalyze()">✨ رتّب بالذكاء الاصطناعي</button></div>
     <div class="swot-grid">${SWOT_ORD.map(q).join('')}</div>${d.sum?`<div class="swot-sum"><b>✨ ابدأ بـ:</b><br>${esc(d.sum).replace(/\n/g,'<br>')}</div>`:''}`;
