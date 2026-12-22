@@ -6621,8 +6621,9 @@ const MAIL_DEF_ACCOUNTS=['legal@nqa-systems.com','info@nqa-systems.com','legal@o
 function mailCfg(){
   let m=APP_SETTINGS.mail;
   if(!m||!Array.isArray(m.accounts)){
-    m=APP_SETTINGS.mail={notify:true,defFrom:'',accounts:MAIL_DEF_ACCOUNTS.map(e=>({id:uid(),email:e,mode:/nqa-systems/.test(e)?'outlook':'relay',url:'',token:uid()+uid()})),v:2};
+    m=APP_SETTINGS.mail={notify:true,defFrom:'',accounts:MAIL_DEF_ACCOUNTS.map(e=>({id:uid(),email:e,mode:'olbridge',url:'',token:uid()+uid()})),v:3};
   }
+  if(m.v<3){ m.v=3; m.accounts.forEach(a=>{ if(!a.url&&MAIL_DEF_ACCOUNTS.includes(a.email)&&(a.mode==='outlook'||a.mode==='relay'||a.mode==='mailto')) a.mode='olbridge'; }); }
   if(!m.v){ m.v=2; m.accounts.forEach(a=>{ if(!a.url&&a.mode==='mailto'){ if(/nqa-systems/.test(a.email)) a.mode='outlook'; else if(/oceanintl-sa/.test(a.email)) a.mode='relay'; } }); }
   return m;
 }
@@ -6636,12 +6637,14 @@ function renderMailSettings(){
   m.accounts.map((a,i)=>`<div class="mail-acc">
     <div class="mail-acc-h"><input type="email" value="${esc(a.email)}" placeholder="name@domain.com" dir="ltr" onchange="mailSetAcc(${i},'email',this.value.trim())">
       <select onchange="mailSetAcc(${i},'mode',this.value);renderMailSettings()">
+        <option value="olbridge"${a.mode==='olbridge'?' selected':''}>إرسال عبر Outlook على هذا الجهاز (جسر)</option>
         <option value="script"${a.mode==='script'?' selected':''}>إرسال مباشر (Apps Script)</option>
         <option value="relay"${a.mode==='relay'?' selected':''}>إرسال مباشر (وسيط على الاستضافة)</option>
         <option value="gmail"${a.mode==='gmail'?' selected':''}>فتح مسودة في Gmail</option>
         <option value="outlook"${a.mode==='outlook'?' selected':''}>فتح مسودة في Outlook</option>
         <option value="mailto"${a.mode==='mailto'?' selected':''}>فتح مسودة في برنامج البريد</option></select>
       <button class="btn btn-glass btn-sm" onclick="mailDelAcc(${i})">حذف</button></div>
+    ${a.mode==='olbridge'?`<div class="mail-acc-b"><small style="flex:1">يرسل عبر برنامج Outlook المفتوح على لابتوبك من هذا الحساب. شغّل «جسر Outlook» (مجلد MAHAM-Outlook-Bridge في المستندات).</small><div class="mail-acc-btns"><button class="btn btn-glass btn-sm" onclick="mailTest(${i},this)">اختبار الاتصال</button></div></div>`:''}
     ${(a.mode==='script'||a.mode==='relay')?`<div class="mail-acc-b"><input type="url" value="${esc(a.url||'')}" placeholder="${a.mode==='relay'?'رابط ملف الوسيط (https://موقعك/mail-relay.php)':'رابط تطبيق الويب (https://script.google.com/macros/s/…/exec)'}" dir="ltr" onchange="mailSetAcc(${i},'url',this.value.trim())">
       <div class="mail-acc-btns"><button class="btn btn-glass btn-sm" onclick="mailCopyScript(${i})">${a.mode==='relay'?'نسخ كود الوسيط (PHP)':'نسخ كود Apps Script'}</button><button class="btn btn-glass btn-sm" onclick="mailTest(${i},this)">اختبار الاتصال</button></div></div>`:''}
   </div>`).join('')+
@@ -6654,7 +6657,7 @@ function mailDelAcc(i){ _showConfirm('حذف هذا الحساب من القائ
 function mailCopyScript(i){ const a=mailCfg().accounts[i]; axCopy((a.mode==='relay'?MAIL_RELAY_TPL:MAIL_SCRIPT_TPL).replace('__TOKEN__',a.token).replace('legal@oceanintl-sa.com',a.email||'legal@oceanintl-sa.com')); }
 function mailHelp(){
   axOpen('📧 تفعيل الإرسال المباشر');
-  axShow(`<div class="mail-help"><p>لكل حساب Google (Gmail أو Google Workspace) تريد الإرسال منه، مرة واحدة فقط:</p><ol>
+  axShow(`<div class="mail-help"><p><b>Outlook على هذا الجهاز (الأنسب لحساباتك):</b> شغّل start_bridge.bat من مجلد MAHAM-Outlook-Bridge في المستندات وأبقِ Outlook مفتوحًا، ثم «اختبار الاتصال». تُرسل الرسالة بمرفقاتها من الحساب المختار. يعمل عندما تستخدم البرنامج من نفس اللابتوب.</p><p>لكل حساب Google (Gmail أو Google Workspace) تريد الإرسال منه، مرة واحدة فقط:</p><ol>
   <li>سجّل الدخول بهذا الحساب وافتح <b dir="ltr">script.google.com</b> ثم «مشروع جديد».</li>
   <li>احذف الكود الموجود والصق الكود الذي ينسخه زر «نسخ كود Apps Script» من هذا الحساب في الإعدادات.</li>
   <li>اضغط «نشر ← نشر جديد ← تطبيق ويب». اجعل التنفيذ «بصفتي»، والوصول «أي شخص» (محمي بالرمز السري داخل الكود)، ثم «نشر» ووافق على الصلاحيات.</li>
@@ -6663,14 +6666,14 @@ function mailHelp(){
   <p>الحد اليومي لـ Gmail العادي نحو 100 مستلم، وفي Workspace أكثر.</p></div>`,[]);
 }
 async function mailTest(i,btn){
-  const a=mailCfg().accounts[i]; if(!a.url){ _showToast('الصق رابط تطبيق الويب أولًا','error'); return; }
+  const a=mailCfg().accounts[i]; if(a.mode!=='olbridge'&&!a.url){ _showToast('الصق رابط تطبيق الويب أولًا','error'); return; }
   btn.disabled=true; const t=btn.textContent; btn.textContent='جارٍ الاختبار…';
-  try{ const r=await mailPost(a,{ping:true}); _showToast(r.ok?('الاتصال سليم'+(r.from?' — '+r.from:'')):('فشل: '+(r.error||'')),r.ok?'success':'error',5000); }
-  catch(e){ _showToast('تعذّر الوصول للرابط — تأكد من النشر وأن الوصول «أي شخص»','error',6000); }
+  try{ const r=await mailPost(a,{ping:true}); if(a.mode==='olbridge'&&r.ok){ const has=(r.accounts||[]).includes(String(a.email).toLowerCase()); _showToast(has?'الجسر يعمل والحساب موجود في Outlook':'الجسر يعمل لكن الحساب غير موجود في Outlook — الموجود: '+(r.accounts||[]).join('، '),has?'success':'error',7000); } else _showToast(r.ok?('الاتصال سليم'+(r.from?' — '+r.from:'')):('فشل: '+(r.error||'')),r.ok?'success':'error',5000); }
+  catch(e){ _showToast(a.mode==='olbridge'?'تعذّر الوصول للجسر — شغّل start_bridge.bat وأبقِ Outlook مفتوحًا':'تعذّر الوصول للرابط — تأكد من النشر وأن الوصول «أي شخص»','error',6000); }
   btn.disabled=false; btn.textContent=t;
 }
 async function mailPost(a,payload){
-  const res=await fetch(a.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({token:a.token},payload))});
+  const res=await fetch(a.mode==='olbridge'?'http://127.0.0.1:8799':a.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({token:a.token},payload))});
   return await res.json();
 }
 /* ---------- الإشعار ---------- */
@@ -6734,7 +6737,7 @@ function mailRenderForm(d,r,loading){
   const noMail=pool.filter(c=>!c.email).map(c=>c.name);
   document.getElementById('mailBody').innerHTML=`
    <div class="mail-grid">
-    <label>من</label><select id="mFrom">${m.accounts.filter(a=>a.email).map(a=>`<option value="${esc(a.email)}"${a.email===keepFrom?' selected':''}>${esc(a.email)} — ${(a.mode==='script'||a.mode==='relay')?'إرسال مباشر':'يفتح مسودة'}</option>`).join('')||'<option value="">أضف حساب بريد من الإعدادات</option>'}</select>
+    <label>من</label><select id="mFrom">${m.accounts.filter(a=>a.email).map(a=>`<option value="${esc(a.email)}"${a.email===keepFrom?' selected':''}>${esc(a.email)} — ${(a.mode==='script'||a.mode==='relay'||a.mode==='olbridge')?'إرسال مباشر':'يفتح مسودة'}</option>`).join('')||'<option value="">أضف حساب بريد من الإعدادات</option>'}</select>
     <label>إلى</label><input type="text" id="mTo" dir="ltr" list="mailDl" value="${esc(toE)}" placeholder="name@domain.com ، يمكن أكثر من عنوان">
     <label>نسخة CC</label><input type="text" id="mCc" dir="ltr" list="mailDl" value="${esc(ccE)}" placeholder="اختياري">
     <label>الموضوع</label><input type="text" id="mSubj" value="${esc(d.subject||'')}">
@@ -6747,6 +6750,7 @@ function mailRenderForm(d,r,loading){
      ${(r.attachments||[]).length?`<small>مرفقات مسجّلة في الإجراء (أسماء فقط، أرفق الملف نفسه إن أردت): ${esc(r.attachments.join('، '))}</small>`:''}
      ${d.attachNote?`<small>اقتراح المساعد: ${esc(d.attachNote)}</small>`:''}</div>
    ${loading?'':`<div class="mail-ai"><input type="text" id="mAiIn" placeholder="اطلب تعديلًا من الذكاء الاصطناعي… مثال: اجعلها أقصر وأكثر رسمية"><button type="button" class="btn btn-glass btn-sm" onclick="mailAiEdit(this)">✨ عدّل</button></div>`}
+   <label class="mail-chk" style="margin-top:8px"><input type="checkbox" id="mDisp"> افتحها في Outlook للمراجعة الأخيرة بدل الإرسال المباشر (لحسابات الجسر)</label>
    <div id="mailErr" class="mail-err"></div>`;
   document.getElementById('mailSendBtn').disabled=!!loading;
   mailRenderAtts();
@@ -6779,18 +6783,19 @@ async function mailSend(){
   const bad=to.concat(cc).filter(x=>!mailIsEmail(x)); if(bad.length){ err.textContent='عنوان غير صحيح: '+bad.join('، '); return; }
   if(!subj||!body.trim()){ err.textContent='الموضوع ونص الرسالة مطلوبان.'; return; }
   if((acc.mode==='script'||acc.mode==='relay')&&!acc.url){ err.textContent='هذا الحساب مضبوط للإرسال المباشر بلا رابط — أكمله من الإعدادات.'; return; }
-  const ok=await _showConfirm(`إرسال الرسالة من ${from}\nإلى: ${to.join('، ')}${cc.length?'\nنسخة: '+cc.join('، '):''}${MAIL.atts.length?'\nالمرفقات: '+MAIL.atts.length:''}`,{confirmLabel:(acc.mode==='script'||acc.mode==='relay')?'إرسال الآن':'فتح المسودة'});
+  const ok=await _showConfirm(`إرسال الرسالة من ${from}\nإلى: ${to.join('، ')}${cc.length?'\nنسخة: '+cc.join('، '):''}${MAIL.atts.length?'\nالمرفقات: '+MAIL.atts.length:''}`,{confirmLabel:(acc.mode==='olbridge'&&(document.getElementById('mDisp')||{}).checked)?'فتح في Outlook':(acc.mode==='script'||acc.mode==='relay'||acc.mode==='olbridge')?'إرسال الآن':'فتح المسودة'});
   if(!ok) return;
   const btn=document.getElementById('mailSendBtn'); btn.disabled=true;
   const r=ROUNDS.find(x=>x.id===MAIL.rid), f=r&&fileOf(r.fileId);
   const done=how=>{ try{ logActivity('add','mail',`${how} رسالة بريد: ${subj}${f?' — '+f.title:''}`,`من ${from} إلى ${to.join('، ')}`); }catch(e){} mailClose(); };
-  if(acc.mode==='script'||acc.mode==='relay'){
+  if(acc.mode==='script'||acc.mode==='relay'||acc.mode==='olbridge'){
     btn.textContent='جارٍ الإرسال…';
     try{
-      const res=await mailPost(acc,{to:to.join(','),cc:cc.join(','),subject:subj,body,name:'صفوان الأركاني',attachments:MAIL.atts.map(a=>({name:a.name,type:a.type,data:String(a.data).split(',')[1]||''}))});
-      if(res&&res.ok){ done('إرسال'); _showToast('تم إرسال الرسالة','success',4000); }
+      const disp=acc.mode==='olbridge'&&document.getElementById('mDisp').checked;
+      const res=await mailPost(acc,{from:acc.email,display:disp,to:to.join(','),cc:cc.join(','),subject:subj,body,name:'صفوان الأركاني',attachments:MAIL.atts.map(a=>({name:a.name,type:a.type,data:String(a.data).split(',')[1]||''}))});
+      if(res&&res.ok){ done(disp?'تجهيز':'إرسال'); _showToast(disp?'فُتحت الرسالة في Outlook للمراجعة':'تم إرسال الرسالة','success',4000); }
       else err.textContent='لم تُرسل: '+((res&&res.error)||'رد غير معروف');
-    }catch(e){ err.textContent='تعذّر الوصول لخدمة الإرسال — تحقق من الرابط والنشر. المسودة محفوظة هنا.'; }
+    }catch(e){ err.textContent=acc.mode==='olbridge'?'تعذّر الوصول للجسر — شغّل start_bridge.bat وأبقِ Outlook مفتوحًا. المسودة محفوظة هنا.':'تعذّر الوصول لخدمة الإرسال — تحقق من الرابط والنشر. المسودة محفوظة هنا.'; }
     btn.disabled=false; btn.textContent='✅ اعتماد وإرسال'; return;
   }
   let msg='فُتحت المسودة — راجعها وأرسلها من برنامج البريد';
