@@ -142,6 +142,33 @@
   .nf-box{margin-top:10px;padding:12px;background:var(--surface-1);border:1px solid var(--border);border-radius:var(--radius-md);}
   /* ===== AI layer ===== */
   #axOverlay{z-index:800;}
+  #mailOverlay{z-index:820;}
+  .mail-note{position:fixed;left:14px;bottom:84px;z-index:850;max-width:min(340px,calc(100vw - 28px));display:flex;align-items:stretch;background:var(--surface-2);backdrop-filter:var(--blur);border:1px solid var(--border);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.28);transform:translateY(20px);opacity:0;pointer-events:none;transition:.22s;}
+  .mail-note.show{transform:none;opacity:1;pointer-events:auto;}
+  .mail-note-t{display:flex;gap:9px;align-items:center;padding:10px 12px;cursor:pointer;flex:1;min-width:0;}
+  .mail-note-t b{display:block;font-size:12.5px;color:var(--text-1);line-height:1.5;}
+  .mail-note-t small{display:block;font-size:11px;color:var(--accent);margin-top:2px;}
+  .mail-note-i{font-size:20px;}
+  .mail-note-x{background:none;border:none;color:var(--text-3);padding:0 10px;cursor:pointer;font-size:13px;}
+  .mail-grid{display:grid;grid-template-columns:70px 1fr;gap:8px 10px;align-items:center;margin-bottom:8px;}
+  .mail-grid label{font-size:12px;color:var(--text-2);}
+  #mText{width:100%;margin:8px 0;line-height:1.9;}
+  .mail-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 6px;}
+  .mail-chip{background:var(--surface-2);border:1px solid var(--border);border-radius:99px;padding:3px 4px 3px 10px;font-size:11.5px;display:inline-flex;gap:4px;align-items:center;}
+  .mail-chip button{border:none;background:var(--accent-glow);color:var(--accent);border-radius:99px;padding:2px 8px;font-size:11px;cursor:pointer;}
+  .mail-warn,.mail-chips small,.mail-att small{font-size:11px;color:var(--text-2);display:block;}
+  .mail-warn{color:var(--orange,#c77d00);}
+  .mail-att{margin:6px 0;padding:8px 10px;border:1px dashed var(--border);border-radius:12px;}
+  .mail-att-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+  .mail-att .att-chip{display:inline-flex;gap:6px;align-items:center;margin:2px;white-space:nowrap;}
+  .mail-x{border:none;background:none;cursor:pointer;color:var(--text-3);}
+  .mail-ai{display:flex;gap:6px;margin-top:6px;} .mail-ai input{flex:1;}
+  .mail-err{color:var(--red);font-size:12.5px;margin-top:6px;min-height:0;}
+  .mail-acc{border:1px solid var(--border);border-radius:12px;padding:8px;margin:8px 0;}
+  .mail-acc-h,.mail-acc-b{display:flex;gap:6px;flex-wrap:wrap;align-items:center;} .mail-acc-h input{flex:1;min-width:180px;} .mail-acc-b{margin-top:6px;} .mail-acc-b input{flex:1;min-width:220px;} .mail-acc-btns{display:flex;gap:6px;}
+  .mail-chk{display:flex;gap:8px;align-items:center;font-size:12.5px;}
+  .mail-help{line-height:1.9;font-size:13px;}
+
   .ax-loading{display:flex;align-items:center;gap:10px;justify-content:center;padding:34px 10px;color:var(--text-2);font-size:14px;}
   .ax-spin{width:18px;height:18px;border-radius:50%;border:2.5px solid var(--surface-3);border-top-color:var(--accent);animation:axspin .8s linear infinite;display:inline-block;}
   @keyframes axspin{to{transform:rotate(360deg);}}
@@ -1378,6 +1405,12 @@
     </div>
 
     <div class="settings-block">
+      <div class="section-head"><h3>✉️ البريد الإلكتروني</h3></div>
+      <div class="settings-desc">حسابات الإرسال المستخدمة عند إعداد رسالة من إجراء. لا يُرسل شيء إلا بعد اعتمادك للمسودة.</div>
+      <div id="mailSetBox"></div>
+    </div>
+
+    <div class="settings-block">
       <div class="section-head settings-fold-head" onclick="toggleSettingsFold('cat')">
         <h3>التصنيفات <span class="settings-fold-count" id="catFoldCount"></span></h3>
         <div style="display:flex;align-items:center;gap:8px;">
@@ -1725,6 +1758,14 @@
 </div>
 
 <!-- PLANS FORM MODAL -->
+<div class="overlay" id="mailOverlay" onclick="if(event.target===this)mailClose()">
+  <div class="modal wide" id="mailModal">
+    <div class="modal-handle"></div>
+    <h3>✉️ مسودة رسالة</h3>
+    <div id="mailBody"></div>
+    <div class="modal-actions"><button class="btn btn-primary" id="mailSendBtn" onclick="mailSend()">✅ اعتماد وإرسال</button><button class="btn btn-glass" onclick="mailClose()">إلغاء</button></div>
+  </div>
+</div>
 <div class="overlay" id="axOverlay" onclick="if(event.target===this)axClose()">
   <div class="modal wide" id="axModal">
     <div class="modal-handle"></div>
@@ -3752,7 +3793,7 @@ function markExecuted(id){
   haptic();
   const card = document.getElementById('round-'+id);
   if(card) card.classList.add('pulse-done');
-  persistRounds(id).then(()=>{ renderFilePage(); renderNotif(); _showToast('تم تحديث الحالة إلى: تم التنفيذ','success'); });
+  persistRounds(id).then(()=>{ renderFilePage(); renderNotif(); _showToast('تم تحديث الحالة إلى: تم التنفيذ','success'); mailNotify(id,'done'); });
 }
 function scheduleFollowUp(id){
   const r = ROUNDS.find(x=>x.id===id);
@@ -3912,9 +3953,10 @@ function saveRound(){
     contactIds,
   };
   const _rf = fileOf(currentFileId);
-  let savedId = id;
+  let savedId = id, _mailKind = id ? '' : 'new';
   if(id){
     const idx = ROUNDS.findIndex(r=>r.id===id);
+    if(ROUNDS[idx].exec!=='تم' && data.exec==='تم') _mailKind='done';
     ROUNDS[idx] = {...ROUNDS[idx], ...data};
     logActivity('edit','round', `تعديل جولة متابعة${_rf?' — '+_rf.title:''}`, roundDetailText(data));
   } else {
@@ -3922,7 +3964,7 @@ function saveRound(){
     ROUNDS.push({id:savedId, fileId: currentFileId, ...data});
     logActivity('add','round', `إضافة جولة متابعة جديدة${_rf?' — '+_rf.title:''}`, roundDetailText(data));
   }
-  persistRounds(savedId).then(()=>{ closeRoundModal(); renderFilePage(); renderNotif(); _showToast('تم الحفظ','success'); });
+  persistRounds(savedId).then(()=>{ closeRoundModal(); renderFilePage(); renderNotif(); _showToast('تم الحفظ','success'); if(_mailKind) mailNotify(savedId,_mailKind); });
 }
 function deleteRound(){ deleteRoundById(document.getElementById('rId').value, true); }
 function deleteRoundById(id, fromModal){
@@ -4020,7 +4062,7 @@ function quickDelete(kind, id){
 }
 
 /* ---------- SETTINGS / CATEGORIES ---------- */
-function renderSettings(){ try{ axRenderScope(); }catch(e){}
+function renderSettings(){ try{ axRenderScope(); }catch(e){} try{ renderMailSettings(); }catch(e){}
   renderAppearanceControls();
   renderAIKeyStatus();
   document.getElementById('catList').innerHTML = CATEGORIES.map(c=>{
@@ -6525,6 +6567,204 @@ function axContactMsg(id){
       axTextResult(d,c.phone&&v.channel==='واتساب'?[{label:'↗ فتح واتساب',fn:()=>{ const num=String(c.phone).replace(/[^\d]/g,''); window.open('https://wa.me/'+num+'?text='+encodeURIComponent(d),'_blank','noopener'); }}]:[]); }});
 }
 
+
+/* ====================== البريد من الإجراءات (إشعار → مسودة بالذكاء → إرسال) ====================== */
+const MAIL_SCRIPT_TPL=`const TOKEN='__TOKEN__';
+function doPost(e){
+  try{
+    const d=JSON.parse(e.postData.contents);
+    if(d.token!==TOKEN) return out({ok:false,error:'رمز غير صحيح'});
+    if(d.ping) return out({ok:true,from:Session.getEffectiveUser().getEmail()});
+    const atts=(d.attachments||[]).map(a=>Utilities.newBlob(Utilities.base64Decode(a.data),a.type,a.name));
+    GmailApp.sendEmail(d.to,d.subject,d.body,{cc:d.cc||'',bcc:d.bcc||'',attachments:atts,name:d.name||''});
+    return out({ok:true});
+  }catch(err){ return out({ok:false,error:String(err)}); }
+}
+function doGet(){ return out({ok:true}); }
+function out(o){ return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }`;
+const MAIL_DEF_ACCOUNTS=['legal@nqa-systems.com','info@nqa-systems.com','legal@oceanintl-sa.com'];
+function mailCfg(){
+  let m=APP_SETTINGS.mail;
+  if(!m||!Array.isArray(m.accounts)){
+    m=APP_SETTINGS.mail={notify:true,defFrom:'',accounts:MAIL_DEF_ACCOUNTS.map(e=>({id:uid(),email:e,mode:'mailto',url:'',token:uid()+uid()}))};
+  }
+  return m;
+}
+const mailRaw=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const mailIsEmail=s=>/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(s);
+const mailSplit=s=>String(s||'').split(/[,;،\s]+/).map(x=>x.trim()).filter(Boolean);
+/* ---------- الإعدادات ---------- */
+function renderMailSettings(){
+  const box=document.getElementById('mailSetBox'); if(!box) return; const m=mailCfg();
+  box.innerHTML=`<label class="mail-chk"><input type="checkbox" ${m.notify!==false?'checked':''} onchange="mailSetTop('notify',this.checked)"> أظهر إشعار «أعدّ رسالة؟» عند تسجيل أو إتمام أي إجراء</label>`+
+  m.accounts.map((a,i)=>`<div class="mail-acc">
+    <div class="mail-acc-h"><input type="email" value="${esc(a.email)}" placeholder="name@domain.com" dir="ltr" onchange="mailSetAcc(${i},'email',this.value.trim())">
+      <select onchange="mailSetAcc(${i},'mode',this.value);renderMailSettings()">
+        <option value="script"${a.mode==='script'?' selected':''}>إرسال مباشر (Apps Script)</option>
+        <option value="gmail"${a.mode==='gmail'?' selected':''}>فتح مسودة في Gmail</option>
+        <option value="mailto"${a.mode==='mailto'?' selected':''}>فتح مسودة في برنامج البريد</option></select>
+      <button class="btn btn-glass btn-sm" onclick="mailDelAcc(${i})">حذف</button></div>
+    ${a.mode==='script'?`<div class="mail-acc-b"><input type="url" value="${esc(a.url||'')}" placeholder="رابط تطبيق الويب (https://script.google.com/macros/s/…/exec)" dir="ltr" onchange="mailSetAcc(${i},'url',this.value.trim())">
+      <div class="mail-acc-btns"><button class="btn btn-glass btn-sm" onclick="mailCopyScript(${i})">نسخ كود Apps Script</button><button class="btn btn-glass btn-sm" onclick="mailTest(${i},this)">اختبار الاتصال</button></div></div>`:''}
+  </div>`).join('')+
+  `<div class="setup-actions" style="margin-top:8px"><button class="btn btn-glass btn-sm" onclick="mailAddAcc()">+ إضافة حساب بريد</button><button class="btn btn-glass btn-sm" onclick="mailHelp()">كيف أفعّل الإرسال المباشر؟</button></div>`;
+}
+function mailSetTop(k,v){ mailCfg()[k]=v; persistAppSettings(); }
+function mailSetAcc(i,k,v){ const a=mailCfg().accounts[i]; if(!a) return; a[k]=v; persistAppSettings(); }
+function mailAddAcc(){ mailCfg().accounts.push({id:uid(),email:'',mode:'gmail',url:'',token:uid()+uid()}); persistAppSettings(); renderMailSettings(); }
+function mailDelAcc(i){ _showConfirm('حذف هذا الحساب من القائمة؟',{destructive:true,confirmLabel:'حذف'}).then(ok=>{ if(!ok) return; mailCfg().accounts.splice(i,1); persistAppSettings(); renderMailSettings(); }); }
+function mailCopyScript(i){ const a=mailCfg().accounts[i]; axCopy(MAIL_SCRIPT_TPL.replace('__TOKEN__',a.token)); }
+function mailHelp(){
+  axOpen('📧 تفعيل الإرسال المباشر');
+  axShow(`<div class="mail-help"><p>لكل حساب Google (Gmail أو Google Workspace) تريد الإرسال منه، مرة واحدة فقط:</p><ol>
+  <li>سجّل الدخول بهذا الحساب وافتح <b dir="ltr">script.google.com</b> ثم «مشروع جديد».</li>
+  <li>احذف الكود الموجود والصق الكود الذي ينسخه زر «نسخ كود Apps Script» من هذا الحساب في الإعدادات.</li>
+  <li>اضغط «نشر ← نشر جديد ← تطبيق ويب». اجعل التنفيذ «بصفتي»، والوصول «أي شخص» (محمي بالرمز السري داخل الكود)، ثم «نشر» ووافق على الصلاحيات.</li>
+  <li>انسخ «رابط تطبيق الويب» والصقه في خانة الرابط للحساب، ثم «اختبار الاتصال».</li></ol>
+  <p>الحسابات التي ليست على Google اتركها على «فتح مسودة»: تفتح الرسالة جاهزة في برنامج البريد وترسلها منه.</p>
+  <p>الحد اليومي لـ Gmail العادي نحو 100 مستلم، وفي Workspace أكثر.</p></div>`,[]);
+}
+async function mailTest(i,btn){
+  const a=mailCfg().accounts[i]; if(!a.url){ _showToast('الصق رابط تطبيق الويب أولًا','error'); return; }
+  btn.disabled=true; const t=btn.textContent; btn.textContent='جارٍ الاختبار…';
+  try{ const r=await mailPost(a,{ping:true}); _showToast(r.ok?('الاتصال سليم'+(r.from?' — '+r.from:'')):('فشل: '+(r.error||'')),r.ok?'success':'error',5000); }
+  catch(e){ _showToast('تعذّر الوصول للرابط — تأكد من النشر وأن الوصول «أي شخص»','error',6000); }
+  btn.disabled=false; btn.textContent=t;
+}
+async function mailPost(a,payload){
+  const res=await fetch(a.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({token:a.token},payload))});
+  return await res.json();
+}
+/* ---------- الإشعار ---------- */
+let MAIL={rid:null,atts:[],timer:null,kind:''};
+function mailNotify(rid,kind){
+  try{
+    if(mailCfg().notify===false) return;
+    const r=ROUNDS.find(x=>x.id===rid); if(!r) return;
+    MAIL.rid=rid; MAIL.kind=kind;
+    const t=(r.actionNeeded||r.finding||r.actionTaken||r.type||'إجراء').slice(0,70);
+    const f=fileOf(r.fileId);
+    let el=document.getElementById('mailNote');
+    if(!el){ el=document.createElement('div'); el.id='mailNote'; el.className='mail-note'; document.body.appendChild(el); }
+    el.innerHTML=`<div class="mail-note-t" onclick="mailOpen()"><span class="mail-note-i">✉️</span><div><b>${kind==='done'?'تم إتمام':'تم تسجيل'}: ${esc(t)}</b><small>${f?esc(f.title)+' — ':''}أعدّ رسالة بالذكاء الاصطناعي؟</small></div></div><button class="mail-note-x" onclick="mailNoteClose()" aria-label="إغلاق">✕</button>`;
+    el.classList.add('show'); clearTimeout(MAIL.timer); MAIL.timer=setTimeout(mailNoteClose,45000);
+  }catch(e){}
+}
+function mailNoteClose(){ const el=document.getElementById('mailNote'); if(el) el.classList.remove('show'); clearTimeout(MAIL.timer); }
+/* ---------- المسودة ---------- */
+function mailCtx(r){
+  const f=fileOf(r.fileId)||{};
+  const cons=ids=>(ids||[]).map(contactOf).filter(Boolean).map(c=>({id:c.id,name:c.name,role:c.role,email:c.email||''}));
+  const others=ROUNDS.filter(x=>x.fileId===r.fileId&&x.id!==r.id).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,8)
+    .map(x=>({date:x.date,type:x.type,finding:x.finding,actionTaken:x.actionTaken,actionNeeded:x.actionNeeded,exec:x.exec,due:x.due}));
+  const fc=cons(f.contactIds);
+  return {action:{date:r.date,type:r.type,priority:r.priority,exec:r.exec,execDate:r.execDate,due:r.due,responsible:r.responsible,amount:r.amount,finding:r.finding,actionTaken:r.actionTaken,actionNeeded:r.actionNeeded,recommend:r.recommend,suggest:r.suggest,attachmentNames:r.attachments||[]},
+    file:{title:f.title,category:f.category,status:f.status,party:f.party,notes:(f.notes||'').slice(0,800)},
+    actionContacts:cons(r.contactIds),fileContacts:fc,previousActions:others,
+    allContacts:CONTACTS.filter(c=>c.email).slice(0,60).map(c=>({id:c.id,name:c.name,role:c.role,email:c.email}))};
+}
+function mailLocalDraft(r){
+  const f=fileOf(r.fileId)||{};
+  const what=(r.actionTaken||r.finding||r.actionNeeded||'').trim();
+  return {subject:`${f.title||'متابعة'}${r.type?' — '+r.type:''}`,body:`السلام عليكم ورحمة الله وبركاته،\n\n${what?what+'\n\n':''}للعلم والتكرم بالاطلاع.\n\nوتفضلوا بقبول فائق الاحترام،`,to:[],cc:[]};
+}
+async function mailOpen(){
+  mailNoteClose();
+  const r=ROUNDS.find(x=>x.id===MAIL.rid); if(!r) return;
+  MAIL.atts=[];
+  mailRenderForm({subject:'',body:'',to:[],cc:[]},r,true);
+  document.getElementById('mailOverlay').classList.add('open');
+  let d=null;
+  try{
+    d=await axAsk('mail',`أنت مساعد صفوان الأركاني (مستشار قانوني — الشؤون القانونية، أوشن العالمية). اكتب مسودة رسالة بريد إلكتروني بالعربية عن الإجراء المسجّل في السياق، لترسلها جهة العمل أو الجهة المعنية.
+القواعد: قصيرة وبشرية الأسلوب، فقرة أو فقرتان متصلتان دون ترقيم ولا حشو؛ مهنية ومحترمة بتحية مناسبة وخاتمة موجزة باسم «صفوان الأركاني — الشؤون القانونية»؛ اعتمد على الوقائع في السياق فقط ولا تختلق تواريخ أو مبالغ أو أرقام قضايا؛ لا تذكر معلومات داخلية حساسة أو تقييمات المخاطر؛ اذكر ما أُنجز وما المطلوب من المستلم إن وُجد.
+اقترح المستلمين من جهات الاتصال الموجودة في السياق فقط (بمعرّفاتها id) ولا تخترع عناوين.
+المخطط: {"subject":"...","body":"...","to":["contactId"],"cc":["contactId"],"attachNote":"ملاحظة قصيرة عن المرفقات المناسبة أو فارغة"}`,
+      'اكتب المسودة.',mailCtx(r),{json:true,temp:0.4});
+  }catch(e){ d=null; }
+  const cur=ROUNDS.find(x=>x.id===MAIL.rid); if(!cur||!document.getElementById('mailOverlay').classList.contains('open')) return;
+  if(!d||!axStr(d.body)){ d=mailLocalDraft(r); _showToast('تعذّر الذكاء الاصطناعي — وُضعت مسودة بسيطة لتعدّلها','info',4000); }
+  mailRenderForm({subject:axStr(d.subject),body:axStr(d.body),to:axArr(d.to),cc:axArr(d.cc),attachNote:axStr(d.attachNote)},r,false);
+}
+function mailRenderForm(d,r,loading){
+  const m=mailCfg(), keepFrom=(document.getElementById('mFrom')||{}).value||m.defFrom||'';
+  const f=fileOf(r.fileId)||{};
+  const pool=[]; const seen={};
+  [].concat(r.contactIds||[],f.contactIds||[],d.to||[],d.cc||[]).forEach(id=>{ const c=contactOf(id); if(c&&!seen[id]){ seen[id]=1; pool.push(c); } });
+  const toE=(d.to||[]).map(contactOf).filter(c=>c&&c.email).map(c=>c.email).join('، ');
+  const ccE=(d.cc||[]).map(contactOf).filter(c=>c&&c.email).map(c=>c.email).join('، ');
+  const noMail=pool.filter(c=>!c.email).map(c=>c.name);
+  document.getElementById('mailBody').innerHTML=`
+   <div class="mail-grid">
+    <label>من</label><select id="mFrom">${m.accounts.filter(a=>a.email).map(a=>`<option value="${esc(a.email)}"${a.email===keepFrom?' selected':''}>${esc(a.email)} — ${a.mode==='script'?'إرسال مباشر':'يفتح مسودة'}</option>`).join('')||'<option value="">أضف حساب بريد من الإعدادات</option>'}</select>
+    <label>إلى</label><input type="text" id="mTo" dir="ltr" list="mailDl" value="${esc(toE)}" placeholder="name@domain.com ، يمكن أكثر من عنوان">
+    <label>نسخة CC</label><input type="text" id="mCc" dir="ltr" list="mailDl" value="${esc(ccE)}" placeholder="اختياري">
+    <label>الموضوع</label><input type="text" id="mSubj" value="${esc(d.subject||'')}">
+   </div>
+   <datalist id="mailDl">${CONTACTS.filter(c=>c.email).map(c=>`<option value="${esc(c.email)}">${esc(c.name)}</option>`).join('')}</datalist>
+   ${pool.length?`<div class="mail-chips"><small>جهات مقترحة:</small>${pool.filter(c=>c.email).map(c=>`<span class="mail-chip">${esc(c.name)} <button type="button" onclick="mailAddTo('${c.id}','mTo')">إلى</button><button type="button" onclick="mailAddTo('${c.id}','mCc')">نسخة</button></span>`).join('')}${noMail.length?`<small class="mail-warn">بلا بريد في جهات الاتصال: ${esc(noMail.join('، '))}</small>`:''}</div>`:''}
+   ${loading?`<div class="ax-loading"><span class="ax-spin"></span>الذكاء الاصطناعي يقرأ الإجراء والملف ويكتب المسودة…</div>`:`<textarea id="mText" rows="11">${mailRaw(d.body||'')}</textarea>`}
+   <div class="mail-att"><div class="mail-att-h"><b>المرفقات</b><button type="button" class="btn btn-glass btn-sm" onclick="document.getElementById('mailPick').click()">📎 إرفاق ملف</button><input type="file" id="mailPick" multiple style="display:none" onchange="mailPicked(this)"></div>
+     <div id="mailAttList"></div>
+     ${(r.attachments||[]).length?`<small>مرفقات مسجّلة في الإجراء (أسماء فقط، أرفق الملف نفسه إن أردت): ${esc(r.attachments.join('، '))}</small>`:''}
+     ${d.attachNote?`<small>اقتراح المساعد: ${esc(d.attachNote)}</small>`:''}</div>
+   ${loading?'':`<div class="mail-ai"><input type="text" id="mAiIn" placeholder="اطلب تعديلًا من الذكاء الاصطناعي… مثال: اجعلها أقصر وأكثر رسمية"><button type="button" class="btn btn-glass btn-sm" onclick="mailAiEdit(this)">✨ عدّل</button></div>`}
+   <div id="mailErr" class="mail-err"></div>`;
+  document.getElementById('mailSendBtn').disabled=!!loading;
+  mailRenderAtts();
+}
+function mailAddTo(cid,field){ const c=contactOf(cid); if(!c||!c.email) return; const el=document.getElementById(field); const cur=mailSplit(el.value); if(!cur.includes(c.email)) cur.push(c.email); el.value=cur.join('، '); }
+async function mailPicked(inp){
+  for(const f of [...inp.files]){ if(MAIL.atts.length>=ATT_MAXN){ _showToast('بلغت الحد الأقصى للمرفقات','error'); break; } const p=await attPrepare(f); if(p) MAIL.atts.push(p); }
+  inp.value=''; mailRenderAtts();
+}
+function mailRenderAtts(){
+  const el=document.getElementById('mailAttList'); if(!el) return;
+  const tot=MAIL.atts.reduce((s,a)=>s+a.size,0);
+  el.innerHTML=MAIL.atts.map((a,i)=>`<span class="att-chip">📎 ${esc(a.name)} <small>${attSize(a.size)}</small> <button type="button" class="mail-x" onclick="MAIL.atts.splice(${i},1);mailRenderAtts()">✕</button></span>`).join('')+(tot>18*1048576?'<small class="mail-warn">الحجم كبير وقد يرفضه البريد</small>':'');
+}
+async function mailAiEdit(btn){
+  const ins=axStr((document.getElementById('mAiIn')||{}).value); if(!ins) return;
+  const t=document.getElementById('mText'); btn.disabled=true; const o=btn.textContent; btn.textContent='…';
+  const r=await axAsk('mailedit','عدّل نص رسالة البريد التالية وفق طلب المستخدم مع الحفاظ على الوقائع وعدم اختلاق شيء. أعد JSON: {"body":"النص بعد التعديل"}',ins,{body:t.value,subject:document.getElementById('mSubj').value},{json:true,temp:0.3});
+  btn.disabled=false; btn.textContent=o;
+  if(r&&axStr(r.body)){ t.value=axStr(r.body); document.getElementById('mAiIn').value=''; }
+}
+function mailClose(){ document.getElementById('mailOverlay').classList.remove('open'); }
+async function mailSend(){
+  const err=document.getElementById('mailErr'); err.textContent='';
+  const m=mailCfg(), from=document.getElementById('mFrom').value, acc=m.accounts.find(a=>a.email===from);
+  const to=mailSplit(document.getElementById('mTo').value), cc=mailSplit(document.getElementById('mCc').value);
+  const subj=document.getElementById('mSubj').value.trim(), body=(document.getElementById('mText')||{}).value||'';
+  if(!acc){ err.textContent='اختر حساب الإرسال (أضفه من الإعدادات).'; return; }
+  if(!to.length){ err.textContent='حدّد المستلم في خانة «إلى».'; return; }
+  const bad=to.concat(cc).filter(x=>!mailIsEmail(x)); if(bad.length){ err.textContent='عنوان غير صحيح: '+bad.join('، '); return; }
+  if(!subj||!body.trim()){ err.textContent='الموضوع ونص الرسالة مطلوبان.'; return; }
+  if(acc.mode==='script'&&!acc.url){ err.textContent='هذا الحساب مضبوط للإرسال المباشر بلا رابط — أكمله من الإعدادات.'; return; }
+  const ok=await _showConfirm(`إرسال الرسالة من ${from}\nإلى: ${to.join('، ')}${cc.length?'\nنسخة: '+cc.join('، '):''}${MAIL.atts.length?'\nالمرفقات: '+MAIL.atts.length:''}`,{confirmLabel:acc.mode==='script'?'إرسال الآن':'فتح المسودة'});
+  if(!ok) return;
+  const btn=document.getElementById('mailSendBtn'); btn.disabled=true;
+  const r=ROUNDS.find(x=>x.id===MAIL.rid), f=r&&fileOf(r.fileId);
+  const done=how=>{ try{ logActivity('add','mail',`${how} رسالة بريد: ${subj}${f?' — '+f.title:''}`,`من ${from} إلى ${to.join('، ')}`); }catch(e){} mailClose(); };
+  if(acc.mode==='script'){
+    btn.textContent='جارٍ الإرسال…';
+    try{
+      const res=await mailPost(acc,{to:to.join(','),cc:cc.join(','),subject:subj,body,name:'صفوان الأركاني',attachments:MAIL.atts.map(a=>({name:a.name,type:a.type,data:String(a.data).split(',')[1]||''}))});
+      if(res&&res.ok){ done('إرسال'); _showToast('تم إرسال الرسالة','success',4000); }
+      else err.textContent='لم تُرسل: '+((res&&res.error)||'رد غير معروف');
+    }catch(e){ err.textContent='تعذّر الوصول لخدمة الإرسال — تحقق من الرابط والنشر. المسودة محفوظة هنا.'; }
+    btn.disabled=false; btn.textContent='✅ اعتماد وإرسال'; return;
+  }
+  let msg='فُتحت المسودة — راجعها وأرسلها من برنامج البريد';
+  if(acc.mode==='gmail'){
+    window.open(`https://mail.google.com/mail/?view=cm&fs=1&authuser=${encodeURIComponent(from)}&to=${encodeURIComponent(to.join(','))}&cc=${encodeURIComponent(cc.join(','))}&su=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`,'_blank');
+  }else{
+    let b=body; if(b.length>1700){ axCopy(body); b=b.slice(0,1700)+'…'; msg+=' (النص كاملًا منسوخ للحافظة للصقه)'; }
+    location.href=`mailto:${to.join(',')}?cc=${encodeURIComponent(cc.join(','))}&subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(b)}`;
+  }
+  if(MAIL.atts.length){ MAIL.atts.forEach(a=>{ const x=document.createElement('a'); x.href=a.data; x.download=a.name; document.body.appendChild(x); x.click(); x.remove(); }); msg+=' — نُزّلت المرفقات لتضيفها يدويًا'; }
+  done('تجهيز'); _showToast(msg,'success',6000); btn.disabled=false;
+}
 
 /* ====================== مصفوفة الأولويات (عاجل/مهم) ====================== */
 const SWOT_Q={1:['عاجل ومهم','افعلها الآن'],2:['عاجل غير مهم','فوّضها أو أنجزها بسرعة'],3:['غير عاجل مهم','جدولها وخطّط لها'],4:['غير عاجل غير مهم','أجّلها أو أسقطها']};
