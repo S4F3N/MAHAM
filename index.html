@@ -6582,12 +6582,48 @@ function doPost(e){
 }
 function doGet(){ return out({ok:true}); }
 function out(o){ return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }`;
+const MAIL_RELAY_TPL=`<?php
+// وسيط إرسال — ضعه في استضافة Hostinger مثل public_html/mail-relay.php
+header('Content-Type: application/json; charset=utf-8');
+header('Access-Control-Allow-Origin: *');
+$TOKEN='__TOKEN__';
+$SMTP=['host'=>'smtp.hostinger.com','port'=>465,'user'=>'legal@oceanintl-sa.com','pass'=>'ضع_كلمة_سر_البريد_هنا'];
+$d=json_decode(file_get_contents('php://input'),true);
+if(!$d||!hash_equals($TOKEN,(string)($d['token']??''))){ echo json_encode(['ok'=>false,'error'=>'رمز غير صحيح']); exit; }
+if(!empty($d['ping'])){ echo json_encode(['ok'=>true,'from'=>$SMTP['user']]); exit; }
+function rd($f){ $r=''; while($l=fgets($f,515)){ $r.=$l; if(substr($l,3,1)==' ') break; } return $r; }
+function cmd($f,$c,$ok){ fwrite($f,$c."\\r\\n"); $r=rd($f); if(strpos($ok,substr($r,0,3))===false) throw new Exception(trim($r)); return $r; }
+function enc($s){ return '=?UTF-8?B?'.base64_encode($s).'?='; }
+try{
+  $f=stream_socket_client('ssl://'.$SMTP['host'].':'.$SMTP['port'],$en,$es,20);
+  if(!$f) throw new Exception('تعذّر الاتصال بخادم SMTP: '.$es);
+  rd($f); cmd($f,'EHLO relay','250');
+  cmd($f,'AUTH LOGIN','334'); cmd($f,base64_encode($SMTP['user']),'334'); cmd($f,base64_encode($SMTP['pass']),'235');
+  cmd($f,'MAIL FROM:<'.$SMTP['user'].'>','250');
+  foreach(['to','cc','bcc'] as $k) foreach(preg_split('/[,;\\s]+/',(string)($d[$k]??''),-1,PREG_SPLIT_NO_EMPTY) as $a){
+    if(!filter_var($a,FILTER_VALIDATE_EMAIL)) throw new Exception('عنوان غير صحيح: '.$a);
+    cmd($f,'RCPT TO:<'.$a.'>','250 251');
+  }
+  cmd($f,'DATA','354');
+  $bd='=_'.md5(uniqid());
+  $nm=trim((string)($d['name']??'')); $from=($nm!==''?enc($nm).' ':'').'<'.$SMTP['user'].'>';
+  $h="From: $from\\r\\nTo: ".$d['to']."\\r\\n".(!empty($d['cc'])?"Cc: ".$d['cc']."\\r\\n":'')."Subject: ".enc((string)($d['subject']??''))."\\r\\nDate: ".date('r')."\\r\\nMessage-ID: <".md5(uniqid()).'@'.explode('@',$SMTP['user'])[1].">\\r\\nMIME-Version: 1.0\\r\\nContent-Type: multipart/mixed; boundary=\\"$bd\\"\\r\\n\\r\\n";
+  $m="--$bd\\r\\nContent-Type: text/plain; charset=UTF-8\\r\\nContent-Transfer-Encoding: base64\\r\\n\\r\\n".chunk_split(base64_encode((string)($d['body']??'')))."\\r\\n";
+  foreach(($d['attachments']??[]) as $a){ $n=enc((string)$a['name']); $m.="--$bd\\r\\nContent-Type: ".(!empty($a['type'])?$a['type']:'application/octet-stream')."; name=\\"$n\\"\\r\\nContent-Transfer-Encoding: base64\\r\\nContent-Disposition: attachment; filename=\\"$n\\"\\r\\n\\r\\n".chunk_split($a['data'])."\\r\\n"; }
+  $m.="--$bd--\\r\\n";
+  fwrite($f,$h.$m."\\r\\n.\\r\\n"); $r=rd($f);
+  if(substr($r,0,3)!=='250') throw new Exception(trim($r));
+  fwrite($f,"QUIT\\r\\n"); fclose($f);
+  echo json_encode(['ok'=>true]);
+}catch(Exception $e){ echo json_encode(['ok'=>false,'error'=>$e->getMessage()]); }
+`;
 const MAIL_DEF_ACCOUNTS=['legal@nqa-systems.com','info@nqa-systems.com','legal@oceanintl-sa.com'];
 function mailCfg(){
   let m=APP_SETTINGS.mail;
   if(!m||!Array.isArray(m.accounts)){
-    m=APP_SETTINGS.mail={notify:true,defFrom:'',accounts:MAIL_DEF_ACCOUNTS.map(e=>({id:uid(),email:e,mode:'mailto',url:'',token:uid()+uid()}))};
+    m=APP_SETTINGS.mail={notify:true,defFrom:'',accounts:MAIL_DEF_ACCOUNTS.map(e=>({id:uid(),email:e,mode:/nqa-systems/.test(e)?'outlook':'relay',url:'',token:uid()+uid()})),v:2};
   }
+  if(!m.v){ m.v=2; m.accounts.forEach(a=>{ if(!a.url&&a.mode==='mailto'){ if(/nqa-systems/.test(a.email)) a.mode='outlook'; else if(/oceanintl-sa/.test(a.email)) a.mode='relay'; } }); }
   return m;
 }
 const mailRaw=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -6601,11 +6637,13 @@ function renderMailSettings(){
     <div class="mail-acc-h"><input type="email" value="${esc(a.email)}" placeholder="name@domain.com" dir="ltr" onchange="mailSetAcc(${i},'email',this.value.trim())">
       <select onchange="mailSetAcc(${i},'mode',this.value);renderMailSettings()">
         <option value="script"${a.mode==='script'?' selected':''}>إرسال مباشر (Apps Script)</option>
+        <option value="relay"${a.mode==='relay'?' selected':''}>إرسال مباشر (وسيط على الاستضافة)</option>
         <option value="gmail"${a.mode==='gmail'?' selected':''}>فتح مسودة في Gmail</option>
+        <option value="outlook"${a.mode==='outlook'?' selected':''}>فتح مسودة في Outlook</option>
         <option value="mailto"${a.mode==='mailto'?' selected':''}>فتح مسودة في برنامج البريد</option></select>
       <button class="btn btn-glass btn-sm" onclick="mailDelAcc(${i})">حذف</button></div>
-    ${a.mode==='script'?`<div class="mail-acc-b"><input type="url" value="${esc(a.url||'')}" placeholder="رابط تطبيق الويب (https://script.google.com/macros/s/…/exec)" dir="ltr" onchange="mailSetAcc(${i},'url',this.value.trim())">
-      <div class="mail-acc-btns"><button class="btn btn-glass btn-sm" onclick="mailCopyScript(${i})">نسخ كود Apps Script</button><button class="btn btn-glass btn-sm" onclick="mailTest(${i},this)">اختبار الاتصال</button></div></div>`:''}
+    ${(a.mode==='script'||a.mode==='relay')?`<div class="mail-acc-b"><input type="url" value="${esc(a.url||'')}" placeholder="${a.mode==='relay'?'رابط ملف الوسيط (https://موقعك/mail-relay.php)':'رابط تطبيق الويب (https://script.google.com/macros/s/…/exec)'}" dir="ltr" onchange="mailSetAcc(${i},'url',this.value.trim())">
+      <div class="mail-acc-btns"><button class="btn btn-glass btn-sm" onclick="mailCopyScript(${i})">${a.mode==='relay'?'نسخ كود الوسيط (PHP)':'نسخ كود Apps Script'}</button><button class="btn btn-glass btn-sm" onclick="mailTest(${i},this)">اختبار الاتصال</button></div></div>`:''}
   </div>`).join('')+
   `<div class="setup-actions" style="margin-top:8px"><button class="btn btn-glass btn-sm" onclick="mailAddAcc()">+ إضافة حساب بريد</button><button class="btn btn-glass btn-sm" onclick="mailHelp()">كيف أفعّل الإرسال المباشر؟</button></div>`;
 }
@@ -6613,7 +6651,7 @@ function mailSetTop(k,v){ mailCfg()[k]=v; persistAppSettings(); }
 function mailSetAcc(i,k,v){ const a=mailCfg().accounts[i]; if(!a) return; a[k]=v; persistAppSettings(); }
 function mailAddAcc(){ mailCfg().accounts.push({id:uid(),email:'',mode:'gmail',url:'',token:uid()+uid()}); persistAppSettings(); renderMailSettings(); }
 function mailDelAcc(i){ _showConfirm('حذف هذا الحساب من القائمة؟',{destructive:true,confirmLabel:'حذف'}).then(ok=>{ if(!ok) return; mailCfg().accounts.splice(i,1); persistAppSettings(); renderMailSettings(); }); }
-function mailCopyScript(i){ const a=mailCfg().accounts[i]; axCopy(MAIL_SCRIPT_TPL.replace('__TOKEN__',a.token)); }
+function mailCopyScript(i){ const a=mailCfg().accounts[i]; axCopy((a.mode==='relay'?MAIL_RELAY_TPL:MAIL_SCRIPT_TPL).replace('__TOKEN__',a.token).replace('legal@oceanintl-sa.com',a.email||'legal@oceanintl-sa.com')); }
 function mailHelp(){
   axOpen('📧 تفعيل الإرسال المباشر');
   axShow(`<div class="mail-help"><p>لكل حساب Google (Gmail أو Google Workspace) تريد الإرسال منه، مرة واحدة فقط:</p><ol>
@@ -6621,7 +6659,7 @@ function mailHelp(){
   <li>احذف الكود الموجود والصق الكود الذي ينسخه زر «نسخ كود Apps Script» من هذا الحساب في الإعدادات.</li>
   <li>اضغط «نشر ← نشر جديد ← تطبيق ويب». اجعل التنفيذ «بصفتي»، والوصول «أي شخص» (محمي بالرمز السري داخل الكود)، ثم «نشر» ووافق على الصلاحيات.</li>
   <li>انسخ «رابط تطبيق الويب» والصقه في خانة الرابط للحساب، ثم «اختبار الاتصال».</li></ol>
-  <p>الحسابات التي ليست على Google اتركها على «فتح مسودة»: تفتح الرسالة جاهزة في برنامج البريد وترسلها منه.</p>
+  <p><b>بريد Hostinger:</b> اختر «وسيط على الاستضافة»، وانسخ كود PHP، وضع فيه كلمة سر البريد، وارفعه لاستضافتك (مثل public_html/mail-relay.php)، ثم الصق رابطه. كلمة السر تبقى في الخادم ولا تُحفظ في البرنامج.</p><p><b>Outlook / Microsoft 365:</b> اختر «فتح مسودة في Outlook»؛ تُفتح الرسالة جاهزة وترسلها بضغطة. الإرسال المباشر منه يحتاج تسجيل تطبيق في Microsoft Entra، ويمكن إضافته لاحقًا.</p>
   <p>الحد اليومي لـ Gmail العادي نحو 100 مستلم، وفي Workspace أكثر.</p></div>`,[]);
 }
 async function mailTest(i,btn){
@@ -6696,7 +6734,7 @@ function mailRenderForm(d,r,loading){
   const noMail=pool.filter(c=>!c.email).map(c=>c.name);
   document.getElementById('mailBody').innerHTML=`
    <div class="mail-grid">
-    <label>من</label><select id="mFrom">${m.accounts.filter(a=>a.email).map(a=>`<option value="${esc(a.email)}"${a.email===keepFrom?' selected':''}>${esc(a.email)} — ${a.mode==='script'?'إرسال مباشر':'يفتح مسودة'}</option>`).join('')||'<option value="">أضف حساب بريد من الإعدادات</option>'}</select>
+    <label>من</label><select id="mFrom">${m.accounts.filter(a=>a.email).map(a=>`<option value="${esc(a.email)}"${a.email===keepFrom?' selected':''}>${esc(a.email)} — ${(a.mode==='script'||a.mode==='relay')?'إرسال مباشر':'يفتح مسودة'}</option>`).join('')||'<option value="">أضف حساب بريد من الإعدادات</option>'}</select>
     <label>إلى</label><input type="text" id="mTo" dir="ltr" list="mailDl" value="${esc(toE)}" placeholder="name@domain.com ، يمكن أكثر من عنوان">
     <label>نسخة CC</label><input type="text" id="mCc" dir="ltr" list="mailDl" value="${esc(ccE)}" placeholder="اختياري">
     <label>الموضوع</label><input type="text" id="mSubj" value="${esc(d.subject||'')}">
@@ -6740,13 +6778,13 @@ async function mailSend(){
   if(!to.length){ err.textContent='حدّد المستلم في خانة «إلى».'; return; }
   const bad=to.concat(cc).filter(x=>!mailIsEmail(x)); if(bad.length){ err.textContent='عنوان غير صحيح: '+bad.join('، '); return; }
   if(!subj||!body.trim()){ err.textContent='الموضوع ونص الرسالة مطلوبان.'; return; }
-  if(acc.mode==='script'&&!acc.url){ err.textContent='هذا الحساب مضبوط للإرسال المباشر بلا رابط — أكمله من الإعدادات.'; return; }
-  const ok=await _showConfirm(`إرسال الرسالة من ${from}\nإلى: ${to.join('، ')}${cc.length?'\nنسخة: '+cc.join('، '):''}${MAIL.atts.length?'\nالمرفقات: '+MAIL.atts.length:''}`,{confirmLabel:acc.mode==='script'?'إرسال الآن':'فتح المسودة'});
+  if((acc.mode==='script'||acc.mode==='relay')&&!acc.url){ err.textContent='هذا الحساب مضبوط للإرسال المباشر بلا رابط — أكمله من الإعدادات.'; return; }
+  const ok=await _showConfirm(`إرسال الرسالة من ${from}\nإلى: ${to.join('، ')}${cc.length?'\nنسخة: '+cc.join('، '):''}${MAIL.atts.length?'\nالمرفقات: '+MAIL.atts.length:''}`,{confirmLabel:(acc.mode==='script'||acc.mode==='relay')?'إرسال الآن':'فتح المسودة'});
   if(!ok) return;
   const btn=document.getElementById('mailSendBtn'); btn.disabled=true;
   const r=ROUNDS.find(x=>x.id===MAIL.rid), f=r&&fileOf(r.fileId);
   const done=how=>{ try{ logActivity('add','mail',`${how} رسالة بريد: ${subj}${f?' — '+f.title:''}`,`من ${from} إلى ${to.join('، ')}`); }catch(e){} mailClose(); };
-  if(acc.mode==='script'){
+  if(acc.mode==='script'||acc.mode==='relay'){
     btn.textContent='جارٍ الإرسال…';
     try{
       const res=await mailPost(acc,{to:to.join(','),cc:cc.join(','),subject:subj,body,name:'صفوان الأركاني',attachments:MAIL.atts.map(a=>({name:a.name,type:a.type,data:String(a.data).split(',')[1]||''}))});
@@ -6758,6 +6796,8 @@ async function mailSend(){
   let msg='فُتحت المسودة — راجعها وأرسلها من برنامج البريد';
   if(acc.mode==='gmail'){
     window.open(`https://mail.google.com/mail/?view=cm&fs=1&authuser=${encodeURIComponent(from)}&to=${encodeURIComponent(to.join(','))}&cc=${encodeURIComponent(cc.join(','))}&su=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`,'_blank');
+  }else if(acc.mode==='outlook'){
+    window.open(`https://outlook.office.com/mail/deeplink/compose?to=${encodeURIComponent(to.join(';'))}&cc=${encodeURIComponent(cc.join(';'))}&subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`,'_blank');
   }else{
     let b=body; if(b.length>1700){ axCopy(body); b=b.slice(0,1700)+'…'; msg+=' (النص كاملًا منسوخ للحافظة للصقه)'; }
     location.href=`mailto:${to.join(',')}?cc=${encodeURIComponent(cc.join(','))}&subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(b)}`;
