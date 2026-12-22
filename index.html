@@ -6750,7 +6750,7 @@ function mailRenderForm(d,r,loading){
      ${(r.attachments||[]).length?`<small>مرفقات مسجّلة في الإجراء (أسماء فقط، أرفق الملف نفسه إن أردت): ${esc(r.attachments.join('، '))}</small>`:''}
      ${d.attachNote?`<small>اقتراح المساعد: ${esc(d.attachNote)}</small>`:''}</div>
    ${loading?'':`<div class="mail-ai"><input type="text" id="mAiIn" placeholder="اطلب تعديلًا من الذكاء الاصطناعي… مثال: اجعلها أقصر وأكثر رسمية"><button type="button" class="btn btn-glass btn-sm" onclick="mailAiEdit(this)">✨ عدّل</button></div>`}
-   <label class="mail-chk" style="margin-top:8px"><input type="checkbox" id="mDisp"> افتحها في Outlook للمراجعة الأخيرة بدل الإرسال المباشر (لحسابات الجسر)</label>
+   <label class="mail-chk" style="margin-top:8px"><input type="checkbox" id="mDisp" ${mailCfg().disp!==false?'checked':''} onchange="mailSetTop('disp',this.checked)"> افتحها في Outlook للمراجعة الأخيرة بدل الإرسال المباشر (لحسابات الجسر)</label>
    <div id="mailErr" class="mail-err"></div>`;
   document.getElementById('mailSendBtn').disabled=!!loading;
   mailRenderAtts();
