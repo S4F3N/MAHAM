@@ -2308,7 +2308,7 @@ let selectedDay = new Date().toISOString().slice(0,10);
 let roundFilterExec='', roundFilterType='', roundFilterTrack='';
 let _lastDeleted=null;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
-const today = () => new Date().toISOString().slice(0,10);
+const today = () => { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 function renderTopbarDate(){
   const el = document.getElementById('topbarDate');
   if(!el) return;
@@ -2326,6 +2326,13 @@ function renderTopbarDate(){
   el.innerHTML = `<span>${weekday}</span> <span>${g}</span><span class="td-sep">|</span><span>${h}</span>`;
   el.title = `${weekday} — ${gNum}   ${hNum}`;
 }
+
+/* تحديث التاريخ تلقائيًا عند تغيّر اليوم (والصفحة مفتوحة من أمس) */
+let _lastDay=today();
+function dayRollCheck(){ const t=today(); if(t===_lastDay) return; _lastDay=t; try{ renderTopbarDate(); }catch(e){} try{ if(typeof rerenderDates==='function') rerenderDates(); }catch(e){} }
+setInterval(dayRollCheck,60000);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) dayRollCheck(); });
+window.addEventListener('focus',dayRollCheck);
 
 /* ---------- TOPBAR QUOTE ---------- */
 let QUOTES = [];
