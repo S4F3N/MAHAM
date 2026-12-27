@@ -9049,9 +9049,11 @@ function prCarry(punches,from,to,onlyDates){
   return out;
 }
 /* مخالفات مواعيد العمل + الجزاءات */
+/* الإجازات المعتمدة في قسم الإجازات تُحتسب في المسير تلقائيًا */
+function prLeaveAdj(co,e,d){ const lv=(co.leaves||[]).find(l=>l.empId===e.id&&l.status==='معتمدة'&&l.from<=d&&(l.to||l.from)>=d&&!(HR_LEAVE_TYPES[l.type]||{}).hours); if(!lv) return null; const t=HR_LEAVE_TYPES[lv.type]||{paid:true}; return {dk:!t.paid?'unpaid':lv.type==='مهمة عمل'?'mission':'leave',note:lv.type+' (من قسم الإجازات)'}; }
 function prViol(co,e,rg,S,Ms,tdy){
   const pk=(co.punches||{})[e.code]||{}, from=prAdd(rg.from,-180), ev=[];
-  for(let d=from;d<=rg.to;d=prAdd(d,1)){ const x=prDay(S,e,d,pk[d],null,tdy,0,Ms); if(['فترة سماح','قبل التعيين','قادم'].includes(x.kind)) continue;
+  for(let d=from;d<=rg.to;d=prAdd(d,1)){ const x=prDay(S,e,d,pk[d],prLeaveAdj(co,e,d),tdy,0,Ms); if(['فترة سماح','قبل التعيين','قادم'].includes(x.kind)) continue;
     if(x.kind==='غياب'&&!x.sg) ev.push({date:d,type:'abs',min:0}); else { const m=Math.max(x.late,x.early); if(m>0) ev.push({date:d,type:x.late>=x.early?'late':'early',min:m}); } }
   const vt=S.vt||PR_VT0, out=[];
   ev.forEach((v,i)=>{ if(v.date<rg.from) return; const prior=ev.slice(0,i).filter(q=>q.type===v.type&&(new Date(v.date)-new Date(q.date))/864e5<=180).length;
@@ -9073,7 +9075,7 @@ function prEmpCalc(co,e,key,M,tdy){
     if(carryDates.length) pk=prCarry(pk,rg.from,rg.to,carryDates);
     for(let d=rg.from;d<=rg.to;d=prAdd(d,1)){
       const a=inp.find(i=>i.kind==='day'&&i.date===d), om=inp.filter(i=>i.kind==='ot'&&i.date===d).reduce((s,i)=>s+(+i.amount||0),0);
-      const x=prDay(S,e,d,pk[d],a&&{dk:a.dk,in:a.in,out:a.out,note:a.note},tdy,om,Ms); r.days.push(x);
+      const x=prDay(S,e,d,pk[d],a?{dk:a.dk,in:a.in,out:a.out,note:a.note}:prLeaveAdj(co,e,d),tdy,om,Ms); r.days.push(x);
       if(x.kind==='غياب') r.ab++; r.late+=x.late; r.early+=x.early; r.lateSg+=x.lateSg; r.ot+=x.ot; r.stay+=x.stay; r.friDays+=x.pay; r.single+=x.sg;
     }
     if(S.otMode==='approved'){ r.appr=r.ot; r.ot=r.ot/60; } else r.ot=pr2(r.ot/60);
