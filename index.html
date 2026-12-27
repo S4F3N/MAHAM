@@ -9578,18 +9578,20 @@ function prSidePage(){ const p=PE.pages.find(x=>x.id===PE.sel); if(!p) return '<
   else if(['log','pledge','slip'].includes(kind)) h+=`<div class="pr-col"><button class="btn btn-glass btn-sm" onclick="prRowShow('${kind==='log'?'logs':kind}','${p.id.split('|')[1]}',false)">إخفاء هذه الصفحة</button></div>`;
   return h; }
 function prEdChange(fn){ const M=PE.C.M; if(prGuard(M)) return; fn(M); hSave(); prEdRender(); }
-function prEdOut(o,v){ prEdChange(M=>{ M.outs[o]=v; }); }
+/* إعدادات العرض والطباعة (المخرجات، الأعمدة، الصفوف، النصوص) تعمل حتى بعد القفل؛ الأرقام وحدها مقفلة */
+function prEdView(fn){ const M=PE.C.M; fn(M); hSave(); prEdRender(); }
+function prEdOut(o,v){ prEdView(M=>{ M.outs[o]=v; }); }
 function prEdSave(){ const M=PE.C.M; prLog(M,'حفظ المسودة'); hSave(); _showToast('تم حفظ مسودة الشهر','success'); }
-function prFmt(k,v){ const S=PE.C.S; if(PE.C.M.locked){ prGuard(PE.C.M); return; } S[k]=k==='footer'?v:(+v||S[k]); hSave(); prEdRender(); }
-function prOrient(id){ prEdChange(M=>{ const p=PE.pages.find(x=>x.id===id); M.orient[id]=p.orient==='L'?'P':'L'; }); }
-function prColShow(kind,k,v){ prEdChange(M=>{ const c=prCols(M,kind); c.find(x=>x.k===k).show=v; M.cols[kind]=c; }); }
-function prColLabel(kind,k,v){ prEdChange(M=>{ const c=prCols(M,kind); c.find(x=>x.k===k).label=v; M.cols[kind]=c; }); }
-function prColMove(kind,i,d){ prEdChange(M=>{ const c=prCols(M,kind), j=i+d; if(j<0||j>=c.length) return; [c[i],c[j]]=[c[j],c[i]]; M.cols[kind]=c; }); }
-function prRowShow(kind,id,v){ prEdChange(M=>{ M.hide[kind]=M.hide[kind]||{}; if(v) delete M.hide[kind][id]; else M.hide[kind][id]=1; }); }
-function prRowMove(id,d){ prEdChange(M=>{ const ids=PE.C.rows.map(r=>r.empId); M.order=M.order&&M.order.length?M.order.filter(x=>ids.includes(x)):ids; ids.forEach(x=>{ if(!M.order.includes(x)) M.order.push(x); }); const i=M.order.indexOf(id), j=i+d; if(i<0||j<0||j>=M.order.length) return; [M.order[i],M.order[j]]=[M.order[j],M.order[i]]; }); }
+function prFmt(k,v){ const S=PE.C.S; S[k]=k==='footer'?v:(+v||S[k]); hSave(); prEdRender(); }
+function prOrient(id){ prEdView(M=>{ const p=PE.pages.find(x=>x.id===id); M.orient[id]=p.orient==='L'?'P':'L'; }); }
+function prColShow(kind,k,v){ prEdView(M=>{ const c=prCols(M,kind); c.find(x=>x.k===k).show=v; M.cols[kind]=c; }); }
+function prColLabel(kind,k,v){ prEdView(M=>{ const c=prCols(M,kind); c.find(x=>x.k===k).label=v; M.cols[kind]=c; }); }
+function prColMove(kind,i,d){ prEdView(M=>{ const c=prCols(M,kind), j=i+d; if(j<0||j>=c.length) return; [c[i],c[j]]=[c[j],c[i]]; M.cols[kind]=c; }); }
+function prRowShow(kind,id,v){ prEdView(M=>{ M.hide[kind]=M.hide[kind]||{}; if(v) delete M.hide[kind][id]; else M.hide[kind][id]=1; }); }
+function prRowMove(id,d){ prEdView(M=>{ const ids=PE.C.rows.map(r=>r.empId); M.order=M.order&&M.order.length?M.order.filter(x=>ids.includes(x)):ids; ids.forEach(x=>{ if(!M.order.includes(x)) M.order.push(x); }); const i=M.order.indexOf(id), j=i+d; if(i<0||j<0||j>=M.order.length) return; [M.order[i],M.order[j]]=[M.order[j],M.order[i]]; }); }
 function prRestoreAll(){ const M=PE.C.M; if(prGuard(M)) return; _showConfirm('استرجاع كل الأرقام المحسوبة وإلغاء التعديلات اليدوية على الأرقام؟',{confirmLabel:'استرجاع'}).then(ok=>{ if(!ok) return; M.ovr={}; prLog(M,'استرجاع كل الأرقام المحسوبة'); hSave(); prEdRender(); }); }
 function prNum(s){ const t=prNorm(s).replace(/[,٬\s]/g,'').replace(/[^\d.\-]/g,''); return t===''?null:+t; }
-function prFocusOut(e){ const t=e.target; if(!t.matches||!t.matches('.pg [contenteditable]')) return; const M=PE.C.M; if(M.locked) return;
+function prFocusOut(e){ const t=e.target; if(!t.matches||!t.matches('.pg [contenteditable]')) return; const M=PE.C.M; if(M.locked&&t.dataset.e) return;
   if(t.dataset.e){ const id=t.dataset.e, f=t.dataset.f, v=prNum(t.textContent); const r=PE.C.rows.find(x=>x.empId===id); if(!r) return; const o=M.ovr[id]=M.ovr[id]||{}; const cur=o[f]!=null?o[f]:r.cmp[f]; const eff=r[f];
     if(v==null){ if(o[f]!=null){ delete o[f]; prLog(M,'استرجاع '+r.name+'.'+f); } else return; }
     else if(Math.abs(v-eff)<0.005) return; else if(Math.abs(v-r.cmp[f])<0.005){ delete o[f]; } else { prLog(M,`تعديل يدوي ${r.name}.${f}: ${prF(eff)} ← ${prF(v)}`); o[f]=v; }
