@@ -9067,7 +9067,7 @@ function prEmpCalc(co,e,key,M,tdy){
   const sum=k=>pr2(inp.filter(i=>i.kind===k).reduce((s,i)=>s+(+i.amount||0),0));
   const gross=(+e.basic||0)+(+e.housing||0)+(+e.transport||0)+(+e.other||0);
   const sal=S.rateBase==='basic'?(+e.basic||0):gross;
-  const r={empId:e.id,code:e.code,name:e.name,dept:e.dept||e.position||'',female:e.gender==='F',mode,flex:!!P.flex,amnAbs:inp.some(i=>i.kind==='amnabs'),sal:gross,ab:0,late:0,early:0,lateSg:0,min:0,ot:0,appr:0,stay:0,days:[],adv:sum('adv'),disc:sum('disc'),bonus:sum('bonus'),fixed:sum('fixed'),fixedNote:inp.filter(i=>i.kind==='fixed'&&i.note).map(i=>i.note).join('، '),ins:+P.ins||0,friDays:0,single:0,flags:[],st:e.workStart||S.start,en:e.workEnd||S.end,pens:[],pen:0,penHeld:0,probe:inp.some(i=>i.kind==='probe')};
+  const r={empId:e.id,code:e.code,name:e.name,dept:e.dept||e.position||'',female:e.gender==='F',mode,flex:!!P.flex,amnAbs:inp.some(i=>i.kind==='amnabs'),sal:gross,ab:0,late:0,early:0,lateSg:0,min:0,ot:0,appr:0,stay:0,days:[],adv:sum('adv'),disc:sum('disc'),bonus:sum('bonus'),fixed:sum('fixed'),fixedNote:inp.filter(i=>i.kind==='fixed'&&i.note).map(i=>i.note).join('، '),ins:(+P.ins>0?+P.ins:((+e.gosiPct>0)?pr2(((+e.basic||0)+(+e.housing||0))*(+e.gosiPct)/100):0)),friDays:0,single:0,flags:[],st:e.workStart||S.start,en:e.workEnd||S.end,pens:[],pen:0,penHeld:0,probe:inp.some(i=>i.kind==='probe')};
   r.otherD=sum('other'); r.cx={}; r.cxAdd=0; r.cxSub=0; (S.customCols||[]).filter(c=>c.src==='input').forEach(c=>{ const v=sum('cx:'+c.id); r.cx[c.id]=v; if(c.eff==='add') r.cxAdd+=v; else if(c.eff==='sub') r.cxSub+=v; });
   if(PR_COMPUTED.includes(mode)){
     const carryDates=inp.filter(i=>i.kind==='day'&&i.dk==='carry').map(i=>i.date);
@@ -9091,7 +9091,7 @@ function prFin(r,S,sal,o){
   r.m={}; Object.keys(o||{}).forEach(k=>{ if(o[k]!=null&&o[k]!=='') r.m[k]=1; });
   r.base=g('base',sal);
   const d2=r.base/(S.div||30), h2=d2/(S.hrDiv||8); r.dayRate=d2; r.hrRate=h2;
-  r.ab=g('ab',r.ab); r.single=g('single',r.single); r.min=g('min',r.min); r.ot=g('ot',r.ot);
+  r.ab=g('ab',r.ab); r.ins=g('ins',r.ins); r.adv=g('adv',r.adv); r.single=g('single',r.single); r.min=g('min',r.min); r.ot=g('ot',r.ot);
   r.dAb=g('dAb',(r.ab+r.single)*d2-r.lateSg*h2/60+r.fixed); r.dMin=g('dMin',r.min*h2/60); r.otp=g('otp',r.ot*h2*(+S.otMult||1.5));
   r.friPay=g('friPay',r.friDays*d2);
   const others=r.dAb+r.dMin+r.adv+r.ins+r.disc+(r.otherD||0);
@@ -9459,7 +9459,7 @@ function prCell(C,r,k,i,kind){
   switch(k){
     case 'n': return `<td>${i+1}</td>`; case 'name': return txt('name',r.name); case 'dept': return txt('dept',r.dept);
     case 'base': return edn('base',prF(r.base),1); case 'single': return edn('single',r.single||'',1); case 'ab': return edn('ab',r.ab||'',1); case 'dAb': return edn('dAb',r.dAb?prF(r.dAb):'',1); case 'min': return edn('min',r.min||'',1);
-    case 'dMin': return edn('dMin',r.dMin?prF(r.dMin):'',1); case 'ot': return edn('ot',r.ot||'',1); case 'otp': return edn('otp',r.otp?prF(r.otp):'',1); case 'oth': return edn('oth',r.oth?prF(r.oth):'',1);
+    case 'dMin': return edn('dMin',r.dMin?prF(r.dMin):'',1); case 'ot': return edn('ot',r.ot||'',1); case 'otp': return edn('otp',r.otp?prF(r.otp):'',1); case 'oth': return edn('oth',r.oth?prF(r.oth):'',1); case 'ins': return edn('ins',r.ins?prF(r.ins):'',1); case 'adv': return edn('adv',r.adv?prF(r.adv):'',1);
     case 'net': return edn('net',prF(r.net),1); case 'sig': return '<td></td>'; case 'exc': return `<td>${prF(r.exc)}</td>`; case 'tot': return `<td><b>${prF(r.tot)}</b></td>`;
     case 'reason': return txt('reason',r.reason); case 'appr': return `<td>${r.appr||''}</td>`; case 'late': return `<td>${r.late||''}</td>`; case 'early': return `<td>${r.early||''}</td>`;
     case 'days': return `<td>${kind==='rLate'?r.days.filter(d=>d.late||d.early).length:r.days.filter(d=>d.ot).length}</td>`;
