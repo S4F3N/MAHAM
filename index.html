@@ -8872,7 +8872,7 @@ async function hrAiPolicy(){ const co=hCo(); axOpen('✨ سياسة الحضور
 /* ====================== الرواتب والحضور (PR) ====================== */
 const PR_MODES={punch:'حضوري',field:'ميداني (بصمة مطلوبة)',remote:'عن بُعد',senior:'إدارة عليا',full:'مستحق لكامل الراتب',excluded:'مستبعد من المسير'};
 const PR_COMPUTED=['punch','field'];
-const PR_IN_KINDS={adv:'سلفة',disc:'خصم تأديبي',fixed:'خصم ثابت (مثل عدم تسجيل الحضور)',bonus:'مكافأة',amnabs:'عفو عن الغياب الكامل',day:'تعديل يوم',ot:'إضافي معتمد (بالدقائق)',probe:'تم التحقيق والإبلاغ',warn:'إنذار / لفت نظر'};
+const PR_IN_KINDS={other:'خصم آخر',adv:'سلفة',disc:'خصم تأديبي',fixed:'خصم ثابت (مثل عدم تسجيل الحضور)',bonus:'مكافأة',amnabs:'عفو عن الغياب الكامل',day:'تعديل يوم',ot:'إضافي معتمد (بالدقائق)',probe:'تم التحقيق والإبلاغ',warn:'إنذار / لفت نظر'};
 const PR_DAY_KINDS={full:'اعتبره حضورًا كاملًا',excuse:'عذر مقبول',mission:'مهمة عمل',leave:'إجازة (مدفوعة)',unpaid:'إجازة بدون راتب (غياب)',absent:'غياب',carry:'استكمال دوام اليوم السابق (نقل بصمة ما بعد منتصف الليل)',times:'تصحيح وقت الدخول والخروج'};
 const PR_OUTS={payroll:'مسير الرواتب',exc:'كشف العفو عن بصمة الانصراف',logs:'سجل بصمات كل موظف',pledge:'التعهدات',otform:'نموذج تكليف بعمل إضافي',viol:'جدول المخالفات والجزاءات',proc:'ورقة إجراءات التطبيق',pen:'سجل الجزاءات',slip:'قسائم الرواتب',rAbs:'تقرير الغياب',rLate:'تقرير التأخير',rOt:'تقرير الإضافي',cmp:'مقارنة بالشهر السابق',warn:'خطابات الإنذار / لفت النظر'};
 const PR_DOWN=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
@@ -8986,6 +8986,7 @@ function prEmpCalc(co,e,key,M,tdy){
   const gross=(+e.basic||0)+(+e.housing||0)+(+e.transport||0)+(+e.other||0);
   const sal=S.rateBase==='basic'?(+e.basic||0):gross;
   const r={empId:e.id,code:e.code,name:e.name,dept:e.dept||e.position||'',female:e.gender==='F',mode,flex:!!P.flex,amnAbs:inp.some(i=>i.kind==='amnabs'),sal:gross,ab:0,late:0,early:0,lateSg:0,min:0,ot:0,appr:0,stay:0,days:[],adv:sum('adv'),disc:sum('disc'),bonus:sum('bonus'),fixed:sum('fixed'),fixedNote:inp.filter(i=>i.kind==='fixed'&&i.note).map(i=>i.note).join('، '),ins:+P.ins||0,friDays:0,single:0,flags:[],st:e.workStart||S.start,en:e.workEnd||S.end,pens:[],pen:0,penHeld:0,probe:inp.some(i=>i.kind==='probe')};
+  r.otherD=sum('other'); r.cx={}; r.cxAdd=0; r.cxSub=0; (S.customCols||[]).filter(c=>c.src==='input').forEach(c=>{ const v=sum('cx:'+c.id); r.cx[c.id]=v; if(c.eff==='add') r.cxAdd+=v; else if(c.eff==='sub') r.cxSub+=v; });
   if(PR_COMPUTED.includes(mode)){
     const carryDates=inp.filter(i=>i.kind==='day'&&i.dk==='carry').map(i=>i.date);
     let pk=(co.punches||{})[e.code]||{}; pk=S.autoCarry?prCarry(pk,rg.from,rg.to):pk;
@@ -9011,18 +9012,18 @@ function prFin(r,S,sal,o){
   r.ab=g('ab',r.ab); r.single=g('single',r.single); r.min=g('min',r.min); r.ot=g('ot',r.ot);
   r.dAb=g('dAb',(r.ab+r.single)*d2-r.lateSg*h2/60+r.fixed); r.dMin=g('dMin',r.min*h2/60); r.otp=g('otp',r.ot*h2*(+S.otMult||1.5));
   r.friPay=g('friPay',r.friDays*d2);
-  const others=r.dAb+r.dMin+r.adv+r.ins+r.disc;
+  const others=r.dAb+r.dMin+r.adv+r.ins+r.disc+(r.otherD||0);
   const ok=r.pens.filter(p=>p.frac>0).map(p=>Object.assign(p,{amt:pr2(p.frac*d2),held:p.frac>1&&!r.probe}));
   const raw=ok.filter(p=>!p.held).reduce((s,p)=>s+p.amt,0); r.penHeld=pr2(ok.filter(p=>p.held).reduce((s,p)=>s+p.amt,0));
   r.pen=pr2(Math.min(raw,5*d2,Math.max(0,0.5*r.base-others)));
-  r.oth=g('oth',r.adv+r.ins+r.disc+r.pen);
-  r.netRaw=g('net',r.base-r.dAb-r.dMin+r.otp+r.friPay+r.bonus-r.oth); r.net=pr2(r.netRaw);
+  r.oth=g('oth',r.adv+r.ins+r.disc+r.pen+(r.otherD||0));
+  r.netRaw=g('net',r.base-r.dAb-r.dMin+r.otp+r.friPay+r.bonus-r.oth+(r.cxAdd||0)-(r.cxSub||0)); r.net=pr2(r.netRaw);
   r.exc=0; return r;
 }
 const prDn=n=>n==1?'يوم واحد':n==2?'يومين':n<=10?n+' أيام':n+' يومًا';
 function prAll(co,key,tdy){
   const S=prSet(co), M=prMonth(co,key), rg=prRange(S,key), Ms=M.set;
-  if(M.locked&&M.snap) return M.snap;
+  if(M.locked&&M.snap) return prFinish(co,M,M.snap);
   const rows=co.emps.filter(e=>(e.pr&&e.pr.mode||'punch')!=='excluded'&&e.status!=='منتهي الخدمة'||(e.endDate&&e.endDate>=rg.from&&(e.pr&&e.pr.mode)!=='excluded')).filter(e=>!e.hireDate||e.hireDate<=rg.to)
     .sort((a,b)=>((a.code===''||a.code==null)-(b.code===''||b.code==null))||String(a.code).localeCompare(String(b.code),'en',{numeric:true}));
   const R=rows.map(e=>{ const r=prEmpCalc(co,e,key,M,tdy);
@@ -9030,7 +9031,7 @@ function prAll(co,key,tdy){
     r.exc=pr2(r.excRaw); r.tot=pr2(r.netRaw+r.excRaw); r.cnt=Ms.amnesty?(r.single+(r.amnAbs?r.ab:0)):0; r.reason=prReason(r); return r; });
   const T={}; ['sal','ab','single','min','dAb','dMin','ot','otp','oth','net','bonus','friPay','appr','stay','pen'].forEach(k=>T[k]=pr2(R.reduce((s,r)=>s+(+r[k]||0),0)));
   T.exc=pr2(R.reduce((s,r)=>s+r.excRaw,0)); T.tot=pr2(R.reduce((s,r)=>s+r.netRaw+r.excRaw,0)); T.cnt=R.reduce((s,r)=>s+r.cnt,0);
-  return {key,rg,rows:R,T,amnesty:!!Ms.amnesty,from:rg.from,to:rg.to};
+  return prFinish(co,M,{key,rg,rows:R,T,amnesty:!!Ms.amnesty,from:rg.from,to:rg.to});
 }
 function prReason(r){ const p=[]; if(r.amnAbs&&r.ab) p.push('غياب '+prDn(r.ab)+' (لم يسجّل أي بصمة)'); if(r.single) p.push('بصمة واحدة في '+prDn(r.single)); return p.join('، '); }
 
@@ -9056,7 +9057,8 @@ function hrPr(co){
 /* ---------- المسير ---------- */
 function prSheet(co,k){
   const M=prMonth(co,k), A=prAll(co,k,today()), S=prSet(co), Ms=M.set;
-  const rows=A.rows.map((r,i)=>`<tr><td>${i+1}</td><td><b>${hE(r.name)}</b><br><small>${hE(r.dept)}${r.mode!=='punch'?' · '+hE(PR_MODES[r.mode]||''):''}</small></td><td>${prF(r.base)}</td><td>${r.ab||'—'}</td><td>${r.single||'—'}</td><td>${r.dAb?prF(r.dAb):'—'}</td><td>${r.min||'—'}</td><td>${r.dMin?prF(r.dMin):'—'}</td><td>${r.appr||'—'}</td><td>${r.otp?prF(r.otp):'—'}</td><td>${r.oth?prF(r.oth):'—'}</td><td><b>${prF(r.net)}</b></td></tr>`).join('');
+  const C0={co,M,S,A}, cols=prCols(M,'payroll').filter(c=>c.show&&c.k!=='sig'), TT=Object.assign({},A.T,{base:A.T.sal});
+  const rows=A.rows.map((r,i)=>`<tr>${cols.map(c=>prCell(C0,r,c.k,i,'payroll').replace(/ contenteditable/g,'').replace(/ data-[ef]="[^"]*"/g,'')).join('')}</tr>`).join('');
   const outs=Object.keys(PR_OUTS).map(o=>`<label class="pr-chk"><input type="checkbox" ${M.outs[o]?'checked':''} onchange="prOut('${o}',this.checked)"> ${PR_OUTS[o]}</label>`).join('');
   const hasP=co.emps.some(e=>(co.punches||{})[e.code]);
   const ck=(k2,l,dis)=>`<label class="pr-chk" ${dis?'style="opacity:.5"':''}><input type="checkbox" ${Ms[k2]?'checked':''} ${dis?'disabled':''} onchange="prMset('${k2}',this.checked)"> ${l}</label>`;
@@ -9065,8 +9067,9 @@ function prSheet(co,k){
   <div class="hr-box"><div class="pr-outs">${outs}</div>
   <div class="filter-bar"><button class="btn btn-filled" onclick="prOpen()">🖨 فتح المحرر والتصدير</button>${M.locked?`<button class="btn btn-glass" onclick="prUnlock()">🔓 فك الاعتماد</button>`:`<button class="btn btn-glass" onclick="prLock()">🔒 اعتماد وقفل الشهر</button>`}</div></div>
   ${hasP?'':'<div class="empty-note">لا توجد بصمات مستوردة بعد — افتح تبويب «البصمة والجهاز» لسحب البصمات من الجهاز أو رفع ملف BioTime.</div>'}
-  <div class="hr-scroll"><table class="hr-tbl"><thead><tr><th>م</th><th>الاسم</th><th>الراتب</th><th>غياب</th><th>بصمة واحدة</th><th>خصم الغياب</th><th>دقائق التأخير</th><th>خصم التأخير</th><th>إضافي معتمد (د)</th><th>أجر الإضافي</th><th>سلف/تأمينات/تأديبي</th><th>الصافي</th></tr></thead><tbody>${rows||'<tr><td colspan="12">لا موظفين — أضفهم من تبويب «الموظفون».</td></tr>'}</tbody>
-  <tfoot><tr><td colspan="2">الإجمالي</td><td>${prF(A.T.sal)}</td><td>${A.T.ab}</td><td>${A.T.single}</td><td>${prF(A.T.dAb)}</td><td>${A.T.min}</td><td>${prF(A.T.dMin)}</td><td>${A.T.appr}</td><td>${prF(A.T.otp)}</td><td>${prF(A.T.oth)}</td><td>${prF(A.T.net)}</td></tr></tfoot></table></div>
+  <div class="hr-scroll"><table class="hr-tbl"><thead><tr>${cols.map(c=>`<th>${hE(c.label)}</th>`).join('')}</tr></thead><tbody>${rows||`<tr><td colspan="${cols.length}">لا موظفين — أضفهم من تبويب «الموظفون».</td></tr>`}</tbody>
+  <tfoot><tr>${cols.map((c,ix)=>{ if(ix===0) return '<td></td>'; if(c.k==='name') return '<td>الإجمالي</td>'; const v=TT[c.k]; return `<td>${v==null||v===''||c.k==='dept'||c.k==='code'?'':((PR_NUM.includes(c.k)||c.k.startsWith('cx_'))&&!(c.k.startsWith('cx_')&&(prCxDef(co,c.k)||{}).fmt)?prF(v):v)}</td>`; }).join('')}</tr></tfoot></table></div>
+  <div class="filter-bar"><button class="btn btn-glass btn-sm" onclick="prCxForm()">+ عمود جديد</button>${(S.customCols||[]).map(c=>`<button class="btn btn-glass btn-sm" onclick="prCxForm('${c.id}')">✎ ${hE(c.label)}</button>`).join('')}</div>
   ${Ms.amnesty?`<div class="hr-note">مبلغ العفو: <b>${prF(A.T.exc)}</b> ر.س — إجمالي الصرف: <b>${prF(A.T.tot)}</b> ر.س</div>`:''}`;
 }
 function prOut(o,v){ const M=prMonth(prCo(),PRU.key); M.outs[o]=v; hSave(); }
@@ -9079,13 +9082,13 @@ function prUnlock(){ const co=prCo(), M=prMonth(co,PRU.key); _showConfirm('فك 
 /* ---------- مدخلات الشهر ---------- */
 function prInName(co,id){ const e=co.emps.find(x=>x.id===id); return e?e.name:'—'; }
 function prInputs(co,k){
-  const M=prMonth(co,k);
+  const M=prMonth(co,k); prSyncKinds(co);
   const btn=Object.keys(PR_IN_KINDS).map(a=>`<button class="btn btn-glass btn-sm" onclick="prInForm('${a}')">+ ${PR_IN_KINDS[a]}</button>`).join('');
   const rows=M.inputs.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')).map(i=>`<tr onclick="prInForm('${i.kind}','${i.id}')"><td>${hE(PR_IN_KINDS[i.kind])}</td><td>${hE(prInName(co,i.empId))}</td><td>${i.date?hDate(i.date):'—'}</td><td>${i.kind==='day'?hE(PR_DAY_KINDS[i.dk]||''):(i.amount?(i.kind==='ot'?i.amount+' د':prF(i.amount)):'—')}</td><td>${hE(i.note||'')}${i.kind==='day'&&i.dk==='times'?` (${hE(i.in||'')} – ${hE(i.out||'')})`:''}</td></tr>`).join('');
   return `<div class="hr-box"><h3>مدخلات ${hE(prMonthName(k))}</h3><div class="filter-bar">${btn}</div>${rows?`<div class="hr-scroll"><table class="hr-tbl"><thead><tr><th>النوع</th><th>الموظف</th><th>التاريخ</th><th>المبلغ / الإجراء</th><th>ملاحظة</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="empty-note">لا مدخلات لهذا الشهر.</div>'}</div>`;
 }
 function prInForm(kind,id){
-  const co=prCo(), k=PRU.key, M=prMonth(co,k); if(prGuard(M)) return; const S=prSet(co), rg=prRange(S,k);
+  const co=prCo(), k=PRU.key, M=prMonth(co,k); if(prGuard(M)) return; const S=prSet(co), rg=prRange(S,k); prSyncKinds(co);
   const ex=id?M.inputs.find(x=>x.id===id):null, v=ex||{kind,empId:'',date:['day','warn','ot'].includes(kind)?rg.from:'',dk:'full'};
   const f=[{k:'empId',label:'الموظف',type:'select',opts:co.emps.map(e=>[e.id,(e.code?e.code+' — ':'')+e.name]),req:true,full:true}];
   if(kind==='day'){ f.push({k:'date',label:'التاريخ',type:'date',req:true},{k:'dk',label:'الإجراء',type:'select',opts:hSel(Object.entries(PR_DAY_KINDS))},{k:'in',label:'وقت الدخول (HH:MM) — للتصحيح فقط',ph:'08:00'},{k:'out',label:'وقت الخروج (HH:MM) — للتصحيح فقط',ph:'17:00'}); }
@@ -9298,16 +9301,64 @@ const PR_CSS=`.pg{background:#fff;color:#111;font-family:'ThmanyahSans','Segoe U
 .pg .pl{line-height:2;font-size:1.1em;white-space:pre-wrap;text-align:justify}.pg .nt{color:#444;font-size:.85em}
 @media print{@page land{size:A4 landscape;margin:0}@page port{size:A4 portrait;margin:0}.pg .mod{background:#fff3b0!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}`;
 const PR_COLS={
-  payroll:[['n','م',1],['name','الاسم',1],['dept','القسم',1],['base','الراتب الأساسي',1],['ab','أيام الغياب',1],['single','أيام بصمة واحدة',1],['dAb','خصم الغياب',1],['min','دقائق التأخير والخروج المبكر',1],['dMin','خصم التأخير',1],['appr','إضافي معتمد (دقيقة)',1],['otp','أجر الإضافي',1],['oth','سلف / تأمينات / تأديبي',1],['net','الصافي المستحق',1],['sig','توقيع الموظف',1]],
+  payroll:[['n','م',1],['name','الاسم',1],['dept','القسم',1],['base','الراتب الأساسي',1],['ab','أيام الغياب',1],['dAbs','خصم الغياب',1],['single','أيام بصمة واحدة',1],['dSingle','خصم البصمة الواحدة',1],['late','دقائق التأخير',1],['dLate','خصم التأخير',1],['early','دقائق الخروج المبكر',1],['dEarly','خصم الخروج المبكر',1],['otMin','إضافي (دقيقة)',1],['otp','أجر الإضافي',1],['adv','السلف',1],['ins','التأمينات',1],['dDisc','خصم تأديبي',1],['othDed','خصومات أخرى',1],['net','الصافي المستحق',1],['sig','توقيع الموظف',1],
+    ['code','رمز البصمة',0],['bonus','مكافآت',0],['friPay','أجر أيام الراحة',0],['gross','إجمالي الاستحقاق',0],['totDed','إجمالي الخصومات',0],['dAb','خصم الغياب والبصمة (مجمّع)',0],['min','دقائق التأخير والخروج (مجمّع)',0],['dMin','خصم التأخير والخروج (مجمّع)',0],['oth','إجمالي السلف والتأمينات والتأديبي',0]],
   exc:[['n','م',1],['name','الاسم',1],['dept','القسم',1],['reason','السبب',1],['cnt','عدد الأيام',1],['exc','مبلغ العفو',1],['net','الصافي في المسير',1],['tot','إجمالي الصرف',1],['sig','التوقيع',1]],
   rAbs:[['n','م',1],['name','الاسم',1],['dept','القسم',1],['ab','أيام الغياب',1],['dates','التواريخ',1],['dAb','خصم الغياب',1]],
   rLate:[['n','م',1],['name','الاسم',1],['dept','القسم',1],['late','دقائق التأخير',1],['early','دقائق الخروج المبكر',1],['days','عدد الأيام',1],['dMin','الخصم',1]],
   rOt:[['n','م',1],['name','الاسم',1],['dept','القسم',1],['ot','ساعات الإضافي',1],['days','عدد الأيام',1],['otp','أجر الإضافي',1]],
   cmp:[['n','م',1],['name','الاسم',1],['prev','صافي الشهر السابق',1],['net','صافي هذا الشهر',1],['diff','الفرق',1],['abp','غياب سابق',1],['ab','غياب حالي',1],['minp','دقائق سابقة',1],['min','دقائق حالية',1]]
 };
-const PR_NUM=['base','dAb','dMin','otp','oth','net','exc','tot','prev','diff'];
-function prCols(M,kind){ const cur=M.cols[kind]; const def=PR_COLS[kind]; if(!cur) return def.map(([k,l,s])=>({k,label:l,show:true}));
-  const out=cur.filter(c=>def.some(d=>d[0]===c.k)); def.forEach(([k,l])=>{ if(!out.some(c=>c.k===k)) out.push({k,label:l,show:true}); }); return out; }
+const PR_NUM=['base','dAb','dMin','otp','oth','net','exc','tot','prev','diff','dAbs','dSingle','dLate','dEarly','adv','ins','dDisc','othDed','bonus','friPay','gross','totDed'];
+const PR_TOTK=['base','ab','dAbs','single','dSingle','late','dLate','early','dEarly','otMin','otp','adv','ins','dDisc','othDed','net','bonus','friPay','gross','totDed','dAb','min','dMin','oth'];
+function prDef(kind){ const d=(PR_COLS[kind]||[]).slice(); if(kind==='payroll'){ try{ ((prSet(prCo()).customCols)||[]).forEach(c=>d.push(['cx_'+c.id,c.label,1])); }catch(e){} } return d; }
+function prCols(M,kind){ let cur=M.cols[kind]; const def=prDef(kind); if(kind==='payroll'&&cur&&!cur.some(c=>c.k==='dSingle')) cur=null;
+  if(!cur){ const out=[]; def.forEach(([k,l,s])=>{ const c={k,label:l,show:s!==0}; if(k.startsWith('cx_')){ const i=out.findIndex(x=>x.k==='net'); out.splice(i<0?out.length:i,0,c); } else out.push(c); }); return out; }
+  const out=cur.filter(c=>def.some(d=>d[0]===c.k)); def.forEach(([k,l,s])=>{ if(!out.some(c=>c.k===k)){ const c={k,label:l,show:s!==0}; if(k.startsWith('cx_')){ const i=out.findIndex(x=>x.k==='net'); out.splice(i<0?out.length:i,0,c); } else out.push(c); } });
+  out.forEach(c=>{ if(c.k.startsWith('cx_')){ const d=def.find(x=>x[0]===c.k); if(d&&d[1]) c.label=d[1]; } }); return out; }
+/* ---------- أعمدة المسير: المشتقة والمخصصة ---------- */
+const PR_CX_MET={ab:'أيام الغياب',single:'أيام بصمة واحدة',late:'دقائق التأخير',early:'دقائق الخروج المبكر',otMin:'دقائق الإضافي',ot:'ساعات الإضافي',friDays:'أيام العمل في الراحة',stay:'دقائق البقاء',dayRate:'أجر اليوم',hrRate:'أجر الساعة',base:'الراتب الأساسي',gross:'إجمالي الاستحقاق',totDed:'إجمالي الخصومات',dAbs:'خصم الغياب',dSingle:'خصم البصمة الواحدة',dLate:'خصم التأخير',dEarly:'خصم الخروج المبكر',otp:'أجر الإضافي',adv:'السلف',ins:'التأمينات',dDisc:'خصم تأديبي',othDed:'خصومات أخرى',bonus:'مكافآت',net:'الصافي'};
+const PR_CX_FLD={code:'رمز البصمة',position:'المنصب',nationality:'الجنسية',idNo:'رقم الوثيقة',hireDate:'تاريخ المباشرة',contractType:'نوع العقد',basic:'الراتب الأساسي (من بطاقة الموظف)',housing:'بدل السكن',transport:'بدل النقل',other:'بدلات أخرى',iban:'الآيبان',phone:'الجوال',email:'البريد',notes:'ملاحظات'};
+function prCxDef(co,k){ return ((prSet(co).customCols)||[]).find(c=>'cx_'+c.id===k); }
+function prTotKeys(co){ return PR_TOTK.concat(((prSet(co).customCols)||[]).filter(c=>c.src!=='field'&&c.tot!=='no'&&!(c.src==='manual'&&c.fmt==='text')).map(c=>'cx_'+c.id)); }
+function prSyncKinds(co){ Object.keys(PR_IN_KINDS).filter(k=>k.startsWith('cx:')).forEach(k=>delete PR_IN_KINDS[k]); ((prSet(co).customCols)||[]).filter(c=>c.src==='input').forEach(c=>{ PR_IN_KINDS['cx:'+c.id]=c.label; }); }
+function prCxEval(expr,r){ let bad=false; const t=String(expr||'').replace(/\{([^}]+)\}/g,(m,k)=>{ const v=+r[k.trim()]; if(isNaN(v)){ if(r[k.trim()]===undefined) bad=true; return '0'; } return '('+v+')'; });
+  if(bad||!/^[0-9+\-*/().\s]*$/.test(t)||!t.trim()) return 0; try{ const v=Function('"use strict";return ('+t+')')(); return isFinite(v)?pr2(v):0; }catch(e){ return 0; } }
+function prFinish(co,M,A){
+  const cc=(prSet(co).customCols)||[];
+  A.rows.forEach(r=>{ const e=co.emps.find(x=>x.id===r.empId)||{}; const n=v=>pr2(+v||0);
+    r.dSingle=n(Math.max(0,Math.min(r.dAb,(r.single||0)*(r.dayRate||0)-(r.lateSg||0)*(r.hrRate||0)/60))); r.dAbs=n(r.dAb-r.dSingle);
+    const lm=(r.late||0)+(r.early||0); r.dLate=n(lm>0?r.dMin*(r.late||0)/lm:r.dMin); r.dEarly=n(r.dMin-r.dLate);
+    r.otMin=Math.round((r.ot||0)*60); r.dDisc=n((r.disc||0)+(r.pen||0)); r.othDed=n(r.oth-(r.adv||0)-(r.ins||0)-r.dDisc);
+    r.gross=n(r.base+r.otp+r.friPay+(r.bonus||0)); r.totDed=n(r.dAb+r.dMin+r.oth);
+    cc.forEach(c=>{ const k='cx_'+c.id; let v='';
+      if(c.src==='input') v=(r.cx&&r.cx[c.id])||0; else if(c.src==='field') v=e[c.fld]!=null?e[c.fld]:''; else if(c.src==='metric') v=+r[c.met]||0;
+      else if(c.src==='formula') v=prCxEval(c.expr,r);
+      else { const t=M.txt['payroll|'+k+'|'+r.empId]; v=t!=null&&t!==''?(c.fmt==='text'?t:(prNum(t)||0)):(c.fmt==='text'?'':0); }
+      r[k]=v; }); });
+  cc.forEach(c=>{ const k='cx_'+c.id; if(c.src!=='field') A.T[k]=pr2(A.rows.reduce((s,r)=>s+(+r[k]||0),0)); });
+  ['dAbs','dSingle','dLate','dEarly','otMin','dDisc','othDed','adv','ins','gross','totDed','late','early'].forEach(k=>A.T[k]=pr2(A.rows.reduce((s,r)=>s+(+r[k]||0),0)));
+  return A;
+}
+function prCxForm(id){
+  const co=prCo(), S=prSet(co); if(prGuard(prMonth(co,PRU.key))) return; S.customCols=S.customCols||[]; const ex=id?S.customCols.find(c=>c.id===id):null;
+  const v=ex||{label:'',src:'input',eff:'sub',fmt:'num',tot:'yes'};
+  const f=[{k:'label',label:'اسم العمود',req:true,full:true},
+    {k:'src',label:'مصدر القيمة',type:'select',opts:[['input','مدخل شهري لكل موظف (مثل بدل، عمولة، خصم…) — يُضاف من «المدخلات»'],['field','حقل من بطاقة الموظف'],['metric','قيمة محسوبة من المسير'],['formula','معادلة بين الأعمدة'],['manual','إدخال يدوي في الجدول']],full:true},
+    {k:'eff',label:'أثر المدخل على الصافي',type:'select',opts:[['add','يُضاف للصافي'],['sub','يُخصم من الصافي'],['none','لا يؤثر (للعرض فقط)']]},
+    {k:'fld',label:'الحقل (لمصدر «بطاقة الموظف»)',type:'select',opts:Object.entries(PR_CX_FLD)},
+    {k:'met',label:'القيمة (لمصدر «محسوبة»)',type:'select',opts:Object.entries(PR_CX_MET)},
+    {k:'expr',label:'المعادلة — مثال: {base}/30*{ab} أو {gross}-{totDed}',full:true,ph:'{base}*0.1'},
+    {k:'fmt',label:'نوع القيمة',type:'select',opts:[['num','مبلغ'],['int','عدد'],['text','نص']]},
+    {k:'tot',label:'يدخل في صف الإجمالي',type:'select',opts:[['yes','نعم'],['no','لا']]}];
+  plnForm({title:ex?'تعديل عمود «'+ex.label+'»':'عمود جديد في المسير',values:v,fields:f,
+    onSave:o=>{ o.label=(o.label||'').trim(); if(!o.label){ _showToast('اكتب اسم العمود','error'); return; }
+      if(o.src==='formula'&&!String(o.expr||'').trim()){ _showToast('اكتب المعادلة','error'); return; }
+      const d=Object.assign(ex||{id:uid()},o); if(!ex) S.customCols.push(d);
+      if(!ex&&d.src==='input') _showToast('أضف قيمه لكل موظف من تبويب «المدخلات» ← «+ '+d.label+'»','info',6000);
+      hSave(); if(PE.C&&document.getElementById('prEd')) { PE.C=prDocCtx(co,PRU.key); prEdRender(); } hrRender(); _showToast('تم الحفظ','success'); },
+    onDelete:ex?()=>{ _showConfirm('حذف العمود «'+ex.label+'»؟ (مدخلاته المحفوظة تبقى ولا تُحتسب)',{confirmLabel:'حذف',destructive:true}).then(ok=>{ if(!ok) return; S.customCols=S.customCols.filter(c=>c.id!==ex.id); Object.values(co.pr.months).forEach(M=>{ if(M.cols&&M.cols.payroll) M.cols.payroll=M.cols.payroll.filter(c=>c.k!=='cx_'+ex.id); }); hSave(); if(PE.C&&document.getElementById('prEd')) { PE.C=prDocCtx(co,PRU.key); prEdRender(); } hrRender(); }); }:null});
+}
 function prDocCtx(co,key){
   const S=prSet(co), M=prMonth(co,key), A=prAll(co,key,today()), rg=A.rg||prRange(S,key);
   const ord=M.order&&M.order.length?M.order:[]; const rows=A.rows.slice().sort((a,b)=>{ const x=ord.indexOf(a.empId),y=ord.indexOf(b.empId); return (x<0?999:x)-(y<0?999:y); });
@@ -9331,13 +9382,16 @@ function prCell(C,r,k,i,kind){
     case 'reason': return txt('reason',r.reason); case 'appr': return `<td>${r.appr||''}</td>`; case 'late': return `<td>${r.late||''}</td>`; case 'early': return `<td>${r.early||''}</td>`;
     case 'days': return `<td>${kind==='rLate'?r.days.filter(d=>d.late||d.early).length:r.days.filter(d=>d.ot).length}</td>`;
     case 'dates': return `<td class="t">${r.days.filter(d=>d.kind==='غياب').map(d=>d.date.slice(8)+'/'+d.date.slice(5,7)).join('، ')}</td>`;
-    default: return `<td>${r[k]!=null?(PR_NUM.includes(k)?prF(r[k]):r[k]):''}</td>`; }
+    default: if(k.startsWith('cx_')){ const cc=prCxDef(C.co,k); if(cc&&cc.src==='manual'){ const id=kind+'|'+k+'|'+r.empId; return `<td class="${cc.fmt==='text'?'t':''}" contenteditable data-t="${hE(id)}">${hE(t[id]!=null?t[id]:'')}</td>`; } const v=r[k]; return `<td class="${typeof v==='string'?'t':''}">${v===''||v==null?'':(typeof v==='number'?(cc&&cc.fmt==='int'?(v||''):(v?prF(v):'')):hE(v))}</td>`; }
+      if(['late','early','otMin'].includes(k)) return `<td>${r[k]||''}</td>`;
+      if(k==='code') return `<td class="t">${hE(r.code==null?'':r.code)}</td>`;
+      return `<td>${r[k]!=null&&r[k]!==''?(PR_NUM.includes(k)?(r[k]?prF(r[k]):''):r[k]):''}</td>`; }
 }
 function prTable(C,kind,rows,tot){
   const cols=prCols(C.M,kind).filter(c=>c.show);
   const th=cols.map(c=>`<th contenteditable data-c="${kind}|${c.k}">${hE(c.label)}</th>`).join('');
   const body=rows.map((r,i)=>`<tr>${cols.map(c=>prCell(C,r,c.k,i,kind)).join('')}</tr>`).join('');
-  let foot=''; if(tot){ foot='<tfoot><tr>'+cols.map((c,ix)=>{ if(ix===0) return '<td>'; if(c.k==='name') return '<td>الإجمالي</td>'; const v=tot[c.k]; return `<td>${v==null||v===''?'':(PR_NUM.includes(c.k)?prF(v):v)}</td>`; }).join('')+'</tr></tfoot>'; foot=foot.replace('<td>','<td>'); }
+  let foot=''; if(tot){ foot='<tfoot><tr>'+cols.map((c,ix)=>{ if(ix===0) return '<td>'; if(c.k==='name') return '<td>الإجمالي</td>'; const v=tot[c.k]; return `<td>${v==null||v===''?'':((PR_NUM.includes(c.k)||(c.k.startsWith('cx_')&&!(prCxDef(C.co,c.k)||{}).fmt))?prF(v):v)}</td>`; }).join('')+'</tr></tfoot>'; foot=foot.replace('<td>','<td>'); }
   return `<table><thead><tr>${th}</tr></thead><tbody>${body}</tbody>${foot}</table>`;
 }
 function prVis(C,kind,rows){ const h=C.M.hide[kind]||{}; return rows.filter(r=>!h[r.empId]); }
@@ -9364,7 +9418,7 @@ function prDocs(C){
   const {M,S,A,rows}=C, P=[]; const O=M.outs; const ft=id=>S.footer?`<div class="ft">${pe(C,id+'|ft',S.footer)}</div>`:'';
   const push=(id,orient,title,html)=>P.push({id,orient:M.orient[id]||orient,title,html:html+ft(id)});
   const SG=['الموارد البشرية','المحاسب','اعتماد المدير العام'];
-  if(O.payroll){ const R=prVis(C,'payroll',rows), T=prSum(R,['base','ab','single','dAb','min','dMin','appr','otp','oth','net']);
+  if(O.payroll){ const R=prVis(C,'payroll',rows), T=prSum(R,prTotKeys(C.co));
     push('payroll','L','مسير الرواتب',prHead(C,'payroll','مسير رواتب شهر '+C.mon+' — الفترة '+C.per,'المبالغ بالريال السعودي')+prTable(C,'payroll',R,T)+`<div class="nt" style="font-size:1em">${pe(C,'payroll|note',prPolicyNote(C))}</div>`+prSigs(C,'payroll',SG)); }
   if(O.exc&&C.M.set.amnesty){ const R=prVis(C,'exc',rows.filter(r=>r.exc>0)); if(R.length){ const T=prSum(R,['cnt','exc','net','tot']); T.exc=pr2(R.reduce((s,r)=>s+r.excRaw,0)); T.tot=pr2(R.reduce((s,r)=>s+r.netRaw+r.excRaw,0));
     const intro='قررت الإدارة العفو عن عدم تسجيل بصمة الانصراف (أو الحضور) لهذا الشهر، لكونه الشهر الأول لتطبيق نظام البصمة، وصرف قيمة تلك الأيام للموظفين التالين بعد خصم ما ثبت فيها من تأخير، وذلك بعد توقيع كل موظف على تعهد بالالتزام. أما الغياب الفعلي والتأخير والخروج المبكر فقد خُصمت في المسير. ولن يُعفى عن ذلك اعتبارًا من دورة '+C.nextCycle+'.';
@@ -9437,6 +9491,7 @@ function prFit(){ const ov=document.getElementById('prEd'); if(!ov||ov.style.dis
 function prSidePage(){ const p=PE.pages.find(x=>x.id===PE.sel); if(!p) return '<div class="nt">انقر على صفحة لتحديدها.</div>';
   const kind=p.id.split('|')[0], M=PE.C.M; let h=`<div class="pr-col"><b>${hE(p.title)}</b></div><div class="pr-col"><button class="btn btn-glass btn-sm" onclick="prOrient('${hE(p.id)}')">${p.orient==='L'?'↻ اجعلها عمودية':'↻ اجعلها أفقية'}</button></div>`;
   if(PR_COLS[kind]){ const cols=prCols(M,kind); h+=`<h4>الأعمدة</h4>`+cols.map((c,i)=>`<div class="pr-col"><input type="checkbox" ${c.show?'checked':''} onchange="prColShow('${kind}','${c.k}',this.checked)"><input type="text" value="${hE(c.label)}" onchange="prColLabel('${kind}','${c.k}',this.value)"><button class="btn btn-glass btn-sm" onclick="prColMove('${kind}',${i},-1)">▲</button><button class="btn btn-glass btn-sm" onclick="prColMove('${kind}',${i},1)">▼</button></div>`).join('');
+    if(kind==='payroll'){ const cc=prSet(PE.C.co).customCols||[]; h+=`<div class="pr-col"><button class="btn btn-filled btn-sm" onclick="prCxForm()">+ عمود جديد</button>${cc.map(c=>`<button class="btn btn-glass btn-sm" onclick="prCxForm('${c.id}')">✎ ${hE(c.label)}</button>`).join('')}</div>`; }
     h+=`<h4>الصفوف</h4>`+PE.C.rows.filter(r=>kind!=='exc'||r.exc>0).map((r,i)=>`<div class="pr-col"><input type="checkbox" ${(M.hide[kind]||{})[r.empId]?'':'checked'} onchange="prRowShow('${kind}','${r.empId}',this.checked)"><span style="flex:1">${hE(r.name)}</span><button class="btn btn-glass btn-sm" onclick="prRowMove('${r.empId}',-1)">▲</button><button class="btn btn-glass btn-sm" onclick="prRowMove('${r.empId}',1)">▼</button></div>`).join(''); }
   else if(['log','pledge','slip'].includes(kind)) h+=`<div class="pr-col"><button class="btn btn-glass btn-sm" onclick="prRowShow('${kind==='log'?'logs':kind}','${p.id.split('|')[1]}',false)">إخفاء هذه الصفحة</button></div>`;
   return h; }
@@ -9483,7 +9538,7 @@ async function prExcel(){
   try{ const X=await prLib('xlsx'), C=PE.C, wb=X.utils.book_new(); const add=(name,kind,rows,tot)=>{ const cols=prCols(C.M,kind).filter(c=>c.show&&c.k!=='sig'); const aoa=[[C.co.name+' — '+name+' — '+C.mon],[C.per],cols.map(c=>c.label)];
       rows.forEach((r,i)=>aoa.push(cols.map(c=>{ const t=C.M.txt[kind+'|'+c.k+'|'+r.empId]; if(c.k==='n') return i+1; if(c.k==='name'||c.k==='dept'||c.k==='reason') return t!=null?t:r[c.k]; if(c.k==='dates') return r.days.filter(d=>d.kind==='غياب').map(d=>d.date).join(' '); const v=r[c.k]; return typeof v==='number'?v:(v==null?'':v); })));
       if(tot) aoa.push(cols.map((c,i)=>i===0?'':c.k==='name'?'الإجمالي':(tot[c.k]!=null?tot[c.k]:''))); const ws=X.utils.aoa_to_sheet(aoa); ws['!views']=[{RTL:true}]; ws['!cols']=cols.map(c=>({wch:c.k==='name'||c.k==='reason'?26:13})); X.utils.book_append_sheet(wb,ws,name.slice(0,30)); };
-    const R=prVis(C,'payroll',C.rows); add('مسير الرواتب','payroll',R,prSum(R,['base','ab','single','dAb','min','dMin','ot','otp','oth','net']));
+    const R=prVis(C,'payroll',C.rows); add('مسير الرواتب','payroll',R,prSum(R,prTotKeys(C.co)));
     const E=prVis(C,'exc',C.rows.filter(r=>r.exc>0)); if(E.length) add('كشف العفو','exc',E,prSum(E,['cnt','exc','net','tot']));
     X.writeFile(wb,'payroll_'+PRU.key+'.xlsx'); _showToast('تم تصدير Excel','success');
   }catch(e){ console.error(e); _showToast('تعذّر تصدير Excel: '+e.message,'error',6000); }
