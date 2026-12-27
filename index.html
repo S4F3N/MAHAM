@@ -143,6 +143,15 @@
   /* ===== AI layer ===== */
   #axOverlay{z-index:800;}
   #mailOverlay{z-index:820;}
+  .hr-chks{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+  .hr-chk{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--border);border-radius:10px;font-size:13px}
+  .hr-chk>div{flex:1} .hr-chk small{display:block;color:var(--text-2);font-size:11.5px;margin-top:2px;line-height:1.7}
+  .hr-chk.bad{border-color:var(--red)} .hr-chk.warn{border-color:var(--orange,#c77d00)}
+  .hr-dev-hd{display:flex;flex-direction:column;gap:2px;margin:4px 0 8px} .hr-dev-hd small{color:var(--text-2);font-size:12px}
+  .hr-dev-mini{display:flex;gap:16px;align-items:center;cursor:pointer;margin-bottom:12px} .hr-dev-mini>div:first-child{flex:1} .hr-dev-mini small{display:block;color:var(--text-2);font-size:11.5px}
+  .hr-dev-n{text-align:center;min-width:70px} .hr-dev-n b{font-size:18px;display:block} .hr-dev-n.warn b{color:var(--orange,#c77d00)} .hr-dev-go{color:var(--accent);font-size:12px}
+  .hr-pill.ok{background:rgba(52,199,89,.16);color:#34a853} .hr-pill.warn{background:rgba(255,159,10,.16);color:#c77d00} .hr-pill.bad{background:var(--accent-glow);color:var(--red)}
+  tr.warn td{background:rgba(255,159,10,.06)}
   .mail-note{position:fixed;left:14px;bottom:84px;z-index:850;max-width:min(340px,calc(100vw - 28px));display:flex;align-items:stretch;background:var(--surface-2);backdrop-filter:var(--blur);border:1px solid var(--border);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.28);transform:translateY(20px);opacity:0;pointer-events:none;transition:.22s;}
   .mail-note.show{transform:none;opacity:1;pointer-events:auto;}
   .mail-note-t{display:flex;gap:9px;align-items:center;padding:10px 12px;cursor:pointer;flex:1;min-width:0;}
@@ -8323,7 +8332,8 @@ async function hrAutoPull(force){
   if(!HR.cfg||(!force&&Date.now()-(HR._pull||0)<60000)) return false; HR._pull=Date.now(); let any=false;
   for(const c of HR.cfg.companies){ const co=HR.data[c.id]; if(!co) continue; const o=await hCloudGet('hrpunch_'+c.id); if(!o||!o.t||o.t<=(co.autoT||0)) continue;
     Object.keys(o.punches||{}).forEach(code=>{ const m=co.punches[code]||(co.punches[code]={}); Object.keys(o.punches[code]).forEach(d=>{ const a=m[d]||(m[d]=[]); o.punches[code][d].forEach(t=>{ if(!a.includes(t)) a.push(t); }); a.sort(); }); });
-    (o.emps||[]).forEach(b=>{ const code=String(b.code||'').trim(); if(!code) return; const ex=co.emps.find(e=>e.code===code);
+    co.dev={t:o.t,emps:{}}; (o.emps||[]).forEach(b=>{ const c0=String(b.code||'').trim(); if(c0) co.dev.emps[c0]={name:b.name||'',dept:b.dept||'',position:b.position||''}; });
+    (o.emps||[]).forEach(b=>{ const code=String(b.code||'').trim(); if(!code||(co.devIgnore||[]).includes(code)) return; const ex=co.emps.find(e=>e.code===code);
       if(ex){ if(!ex.dept) ex.dept=b.dept||''; if(!ex.position) ex.position=b.position||''; if(!ex.hireDate&&b.hire) ex.hireDate=b.hire; return; }
       co.emps.push({id:uid(),code,name:b.name||('موظف '+code),dept:b.dept||'',position:b.position||'',hireDate:b.hire||'',phone:b.phone||'',email:b.email||'',basic:0,housing:0,transport:0,other:0,status:'على رأس العمل'}); });
     co.autoT=o.t; co.lastImport='تلقائي — '+new Date(o.t).toLocaleString('en-GB',{hour12:false}); hSave(c.id); any=true; }
@@ -8431,7 +8441,126 @@ function goToHr(){
   ['rep','home','urgent','plans','files','file','calendar','contacts','settings','activity','tasks','pay'].forEach(t=>{ const e=document.getElementById('page-'+t); if(e) e.classList.remove('active'); });
   document.getElementById('page-hr').classList.add('active'); currentFileId=null; hrLoad().then(()=>{ hrRender(); hrAutoPull(); }); hrRender();
 }
-const HR_TABS=[['dash','📊 اللوحة'],['emps','👥 الموظفون'],['att','🕘 الحضور'],['leaves','🏖 الإجازات'],['viol','📜 السجل الإداري'],['pay','💰 الرواتب'],['pr','🧮 الرواتب والحضور'],['rep','🖨 التقارير'],['set','⚙️ الشركة والاستيراد']];
+const HR_TABS=[['dash','📊 اللوحة'],['emps','👥 الموظفون'],['dev','🖐 البصمة والجهاز'],['att','🕘 الحضور والتحليل'],['leaves','🏖 الإجازات'],['viol','📜 السجل الإداري'],['pay','💰 الرواتب'],['rep','🖨 التقارير'],['set','⚙️ الإعدادات']];
+/* ====================== البصمة والجهاز (ربط BioTime ومطابقة الموظفين) ====================== */
+const HR_DEV={cloud:null,busy:false};
+function hrNmTok(s){ return String(s||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').toLowerCase().split(/[^\u0621-\u064Aa-z0-9]+/i).filter(Boolean); }
+function hrNameLike(a,b){ const A=hrNmTok(a),B=hrNmTok(b); if(!A.length||!B.length) return false; const [s,l]=A.length<=B.length?[A,B]:[B,A]; if(!s.every(t=>l.includes(t))) return false; return s.length>=2||A.length===B.length; }
+function hrDevStats(co){
+  const pu=co.punches||{}; let total=0,min='',max='',last='';
+  Object.keys(pu).forEach(c=>Object.keys(pu[c]).forEach(d=>{ const a=pu[c][d]; total+=a.length; if(!min||d<min) min=d; if(!max||d>max) max=d; a.forEach(t=>{ const k=d+' '+t; if(k>last) last=k; }); }));
+  const act=co.emps.filter(e=>e.status!=='منتهي الخدمة'&&!e.noPunch);
+  const codes=new Set(co.emps.map(e=>e.code).filter(Boolean));
+  return {total,min,max,last,act,linked:act.filter(e=>e.code&&pu[e.code]),noPunch:act.filter(e=>e.code&&!pu[e.code]),noCode:act.filter(e=>!e.code),orphan:Object.keys(pu).filter(c=>!codes.has(c)),dupes:hrDevDupes(co)};
+}
+function hrEmpRich(co,e){ let s=0; if((+e.basic||0)+(+e.housing||0)+(+e.transport||0)>0) s+=4; ['idNo','iban','phone','nationality','hireDate','contractEnd'].forEach(k=>{ if(e[k]) s++; }); ['leaves','viol','adj','fin'].forEach(k=>{ s+=(co[k]||[]).filter(x=>x.empId===e.id).length*2; }); return s; }
+function hrDevDupes(co){
+  const out=[], L=co.emps.filter(e=>e.status!=='منتهي الخدمة'||!e.endDate);
+  for(let i=0;i<L.length;i++) for(let j=i+1;j<L.length;j++){ const a=L[i],b=L[j]; if(a.code&&b.code&&a.code!==b.code) continue; if(!hrNameLike(a.name,b.name)) continue;
+    const ra=hrEmpRich(co,a), rb=hrEmpRich(co,b); out.push(ra>=rb?{keep:a,drop:b}:{keep:b,drop:a}); }
+  return out;
+}
+function hrMergeEmp(keepId,dropId){
+  const co=hCo(), k=co.emps.find(e=>e.id===keepId), d=co.emps.find(e=>e.id===dropId); if(!k||!d) return;
+  _showConfirm(`دمج «${d.name}»${d.code?' (رمز '+d.code+')':''} في «${k.name}»${k.code?' (رمز '+k.code+')':''}؟ تُنقل سجلاته ورمز البصمة إلى «${k.name}» ويُحذف المكرر.`,{confirmLabel:'دمج'}).then(ok=>{ if(!ok) return; hrMergeDo(co,k,d); hSave(); hrRender(); _showToast('تم الدمج','success'); });
+}
+function hrMergeDo(co,k,d){
+  Object.keys(d).forEach(f=>{ if(f==='id'||f==='pr') return; if(k[f]===undefined||k[f]===null||k[f]==='') k[f]=d[f]; });
+  if(d.pr) k.pr=Object.assign({},d.pr,k.pr||{});
+  ['leaves','viol','adj','fin'].forEach(x=>(co[x]||[]).forEach(i=>{ if(i.empId===d.id) i.empId=k.id; }));
+  Object.values((co.pr&&co.pr.months)||{}).forEach(M=>{ (M.inputs||[]).forEach(i=>{ if(i.empId===d.id) i.empId=k.id; }); });
+  co.emps=co.emps.filter(e=>e.id!==d.id);
+}
+function hrMergeAll(){
+  const co=hCo(), ds=hrDevDupes(co); if(!ds.length) return;
+  _showConfirm(`دمج ${ds.length} مكرر تلقائيًا؟ يُبقى الأكثر اكتمالًا ويُنقل إليه رمز البصمة والسجلات. راجع القائمة قبل الموافقة.`,{confirmLabel:'دمج الكل'}).then(ok=>{ if(!ok) return; let n=0; ds.forEach(p=>{ if(co.emps.includes(p.keep)&&co.emps.includes(p.drop)){ hrMergeDo(co,p.keep,p.drop); n++; } }); hSave(); hrRender(); _showToast('تم دمج '+n,'success'); });
+}
+function hrDevList(co){
+  const m={}; const pu=co.punches||{};
+  Object.keys((co.dev&&co.dev.emps)||{}).forEach(c=>{ m[c]={code:c,name:co.dev.emps[c].name||''}; });
+  Object.keys(pu).forEach(c=>{ (m[c]||(m[c]={code:c,name:''})).n=Object.values(pu[c]).reduce((s,a)=>s+a.length,0); });
+  return Object.values(m).sort((a,b)=>String(a.code).localeCompare(String(b.code),'en',{numeric:true}));
+}
+function hrDevLink(empId,code){
+  const co=hCo(), e=co.emps.find(x=>x.id===empId); if(!e||!code) return;
+  const own=co.emps.find(x=>x.code===code&&x.id!==empId);
+  if(own){ hrMergeEmp(empId,own.id); return; }
+  e.code=code; const dv=co.dev&&co.dev.emps&&co.dev.emps[code]; if(dv){ if(!e.dept) e.dept=dv.dept||''; if(!e.position) e.position=dv.position||''; }
+  hSave(); hrRender(); _showToast('تم الربط','success');
+}
+function hrDevCreate(code){
+  const co=hCo(), dv=(co.dev&&co.dev.emps&&co.dev.emps[code])||{};
+  co.emps.push({id:uid(),code,name:dv.name||('موظف '+code),dept:dv.dept||'',position:dv.position||'',basic:0,housing:0,transport:0,other:0,status:'على رأس العمل'}); hSave(); hrRender();
+}
+function hrDevAutoLink(){
+  const co=hCo(), pool=hrDevList(co).filter(d=>!co.emps.some(e=>e.code===d.code)); let n=0;
+  co.emps.filter(e=>!e.code&&e.status!=='منتهي الخدمة'&&!e.noPunch).forEach(e=>{ const c=pool.filter(d=>d.name&&hrNameLike(e.name,d.name)); if(c.length===1){ e.code=c[0].code; pool.splice(pool.indexOf(c[0]),1); n++; } });
+  hSave(); hrRender(); _showToast(n?'رُبط '+n+' موظف بالاسم':'لا توجد مطابقة بالاسم','info',4000);
+}
+async function hrDevCheck(){
+  const co=hCo(); if(!co||HR_DEV.busy) return; HR_DEV.busy=true; hrRender();
+  const r={at:Date.now(),fb:typeof fbUser!=='undefined'&&!!fbUser,doc:null};
+  if(r.fb){ try{ r.doc=await hCloudGet('hrpunch_'+co.id); }catch(e){ r.err=String(e.message||e); } }
+  HR_DEV.cloud=r; HR_DEV.busy=false; hrRender();
+}
+async function hrDevPull(){
+  if(typeof fbUser==='undefined'||!fbUser){ _showToast('سجّل الدخول على Firebase أولًا (الشريط أعلى الصفحة)','error',6000); return; }
+  const co=hCo(), b=co.autoT||0; _showToast('جارٍ السحب…','info',2000);
+  const any=await hrAutoPull(true); await hrDevCheck(); _showToast(any?'تم السحب':(b?'لا توجد بيانات أحدث من آخر سحب':'لا توجد بيانات من السكربت لهذه الشركة بعد'),any?'success':'info',5000);
+}
+function hrAgo(ms){ const m=Math.round(ms/60000); if(m<1) return 'الآن'; if(m<60) return 'قبل '+m+' دقيقة'; const h=Math.round(m/60); if(h<48) return 'قبل '+h+' ساعة'; return 'قبل '+Math.round(h/24)+' يوم'; }
+function hrDevState(co){
+  const t=co.autoT||0, s=hrDevStats(co);
+  if(!t&&!s.total) return {lv:'bad',txt:'غير مربوط',sub:'لم تصل أي بصمات بعد'};
+  if(!t) return {lv:'warn',txt:'بصمات مستوردة يدويًا',sub:'المزامنة التلقائية غير مفعّلة'};
+  const age=Date.now()-t; return age<=90*60000?{lv:'ok',txt:'متصل ومحدّث',sub:'آخر مزامنة '+hrAgo(age)}:{lv:'warn',txt:'المزامنة متوقفة',sub:'آخر مزامنة '+hrAgo(age)+' — اللابتوب مطفأ أو السكربت متوقف'};
+}
+function hrDevMini(co){
+  const st=hrDevState(co), s=hrDevStats(co), ic={ok:'🟢',warn:'🟡',bad:'🔴'}[st.lv];
+  const iss=s.noCode.length+s.noPunch.length+s.orphan.length+s.dupes.length;
+  return `<div class="hr-box hr-dev-mini" onclick="hrTab('dev')"><div><b>${ic} جهاز البصمة: ${st.txt}</b><small>${hE(st.sub)}${s.last?' — آخر بصمة '+hDate(s.last.slice(0,10))+' '+s.last.slice(11):''}</small></div><div class="hr-dev-n"><b>${s.linked.length}/${s.act.length}</b><small>موظفون مرتبطون</small></div>${iss?`<div class="hr-dev-n warn"><b>${iss}</b><small>تحتاج مراجعة</small></div>`:''}<span class="hr-dev-go">فتح ‹</span></div>`;
+}
+function hrDev(co){
+  const s=hrDevStats(co), st=hrDevState(co), C=HR_DEV.cloud;
+  if(!C&&!HR_DEV.busy) setTimeout(hrDevCheck,60);
+  const row=(lv,t,d,btn)=>`<div class="hr-chk ${lv}"><span>${{ok:'✅',warn:'⚠️',bad:'❌',info:'ℹ️'}[lv]}</span><div><b>${t}</b>${d?`<small>${d}</small>`:''}</div>${btn||''}</div>`;
+  const diag=[];
+  const fb=typeof fbUser!=='undefined'&&!!fbUser;
+  diag.push(fb?row('ok','مسجّل الدخول على Firebase',hE((fbUser&&fbUser.email)||'')):row('bad','غير مسجّل الدخول على Firebase','سجّل الدخول من الإعدادات بنفس حساب السكربت (firebase_email في config.json)، وإلا لا يصل شيء من الجهاز.'));
+  if(fb){
+    if(HR_DEV.busy&&!C) diag.push(row('info','جارٍ فحص البيانات السحابية…',''));
+    else if(C){ const d=C.doc;
+      if(!d) diag.push(row('bad','لا توجد بيانات من السكربت لهذه الشركة','المعرّف المطلوب في config.json (company_id): <b dir="ltr">'+hE(co.id)+'</b> — إن كان مختلفًا فعدّله وأعد التشغيل. أو أن الحساب مختلف عن حساب السكربت.',`<button class="btn btn-glass btn-sm" onclick="axCopy('${hE(co.id)}')">نسخ المعرّف</button>`));
+      else { const age=Date.now()-(d.t||0), n=Object.values(d.punches||{}).reduce((a,o)=>a+Object.values(o).reduce((x,y)=>x+y.length,0),0);
+        diag.push(row('ok','وصلت بيانات السكربت',hE(Object.keys(d.punches||{}).length+' موظف لديهم بصمات · '+n+' بصمة في السحابة · '+((d.emps||[]).length)+' موظف على الجهاز')));
+        diag.push(age<=90*60000?row('ok','السكربت يعمل','آخر رفع '+hrAgo(age)):row('warn','السكربت لم يرفع منذ '+hrAgo(age).replace('قبل ',''),'يشتغل كل 15 دقيقة طالما لابتوب BioTime شغّال على نفس شبكة الجهاز.'));
+        if((d.t||0)>(co.autoT||0)) diag.push(row('warn','توجد بيانات أحدث لم تُسحب إلى البرنامج بعد','اضغط «سحب الآن».')); } }
+  }
+  diag.push(s.total?row('ok','البصمات داخل البرنامج',s.total+' بصمة من '+hDate(s.min)+' إلى '+hDate(s.max)):row('bad','لا توجد بصمات داخل البرنامج','اسحبها من الجهاز أو ارفع ملف BioTime.'));
+  diag.push(s.noCode.length?row('warn',s.noCode.length+' موظف بلا رمز بصمة','لن تُحسب بصماتهم قبل ربطهم من الجدول أدناه: '+hE(s.noCode.slice(0,6).map(e=>e.name).join('، ')+(s.noCode.length>6?'…':''))):row('ok','كل الموظفين لهم رمز بصمة',''));
+  diag.push(s.noPunch.length?row('warn',s.noPunch.length+' موظف لهم رمز لكن بلا أي بصمة','الرمز قد يكون مختلفًا عن رمزهم على الجهاز: '+hE(s.noPunch.slice(0,6).map(e=>e.name).join('، '))):'');
+  if(s.dupes.length) diag.push(row('warn',s.dupes.length+' موظف مكرر','أسماء متطابقة أو متقاربة (غالبًا موظف أُضيف يدويًا ثم أُنشئ مرة ثانية من الجهاز).','<button class="btn btn-filled btn-sm" onclick="hrMergeAll()">دمج المكررين</button>'));
+  if(s.orphan.length) diag.push(row('warn',s.orphan.length+' رمز على الجهاز بلا موظف','أنشئهم من الجدول أدناه.'));
+  const dev=hrDevList(co);
+  const opts=(sel)=>`<option value="">— اختر موظف الجهاز —</option>`+dev.map(d=>`<option value="${hE(d.code)}"${d.code===sel?' selected':''}>${hE(d.code)} — ${hE(d.name||'؟')}${d.n?' ('+d.n+' بصمة)':''}</option>`).join('');
+  const dupSet=new Set(); s.dupes.forEach(p=>{ dupSet.add(p.keep.id); dupSet.add(p.drop.id); });
+  const rows=co.emps.filter(e=>e.status!=='منتهي الخدمة').slice().sort((a,b)=>String(a.code||'zzz').localeCompare(String(b.code||'zzz'),'en',{numeric:true})).map(e=>{
+    const pu=(co.punches||{})[e.code], days=pu?Object.keys(pu).length:0, last=pu?Object.keys(pu).sort().pop():'';
+    const stt=e.noPunch?'<span class="hr-pill">معفى من البصمة</span>':!e.code?'<span class="hr-pill bad">بلا رمز</span>':!pu?'<span class="hr-pill warn">لا بصمات</span>':'<span class="hr-pill ok">مرتبط</span>';
+    const dp=s.dupes.filter(p=>p.keep.id===e.id||p.drop.id===e.id)[0];
+    const act=e.noPunch?'':(e.code&&pu&&!dp?'':`<select onchange="hrDevLink('${e.id}',this.value)">${opts('')}</select>`);
+    return `<tr class="${dp?'warn':''}"><td><b>${hE(e.name)}</b>${dp?`<br><small class="hr-warn">مكرر مع «${hE((dp.keep.id===e.id?dp.drop:dp.keep).name)}» ${dp.keep.id===e.id?'':'(سيُدمج)'}</small>`:''}</td><td dir="ltr">${hE(e.code||'—')}</td><td>${days?days+' يوم':'—'}${last?'<br><small>آخر '+hDate(last)+'</small>':''}</td><td>${stt}</td><td>${dp?`<button class="btn btn-glass btn-sm" onclick="hrMergeEmp('${dp.keep.id}','${dp.drop.id}')">دمج</button> `:''}${act}</td></tr>`; }).join('');
+  const orph=s.orphan.map(c=>{ const dv=(co.dev&&co.dev.emps&&co.dev.emps[c])||{}; return `<div class="hr-li"><b dir="ltr">${hE(c)} — ${hE(dv.name||'اسم غير معروف')}</b><span><button class="btn btn-glass btn-sm" onclick="hrDevCreate('${hE(c)}')">+ إنشاء موظف</button></span></div>`; }).join('');
+  return `<div class="hr-box"><h3>🖐 حالة الربط مع جهاز البصمة (BioTime)</h3>
+   <div class="hr-dev-hd ${st.lv}"><b>${{ok:'🟢',warn:'🟡',bad:'🔴'}[st.lv]} ${st.txt}</b><small>${hE(st.sub)}</small></div>
+   <div class="filter-bar"><button class="btn btn-filled btn-sm" onclick="hrDevPull()">🔄 سحب الآن</button><button class="btn btn-glass btn-sm" onclick="hrDevCheck()">🔍 إعادة الفحص</button><button class="btn btn-glass btn-sm" onclick="hrSyncHelp()">⚙️ إعداد المزامنة التلقائية</button></div>
+   <div class="hr-chks">${diag.join('')}</div></div>
+  <div class="hr-box"><h3>🔗 مطابقة الموظفين برموز الجهاز</h3><div class="filter-bar"><button class="btn btn-glass btn-sm" onclick="hrDevAutoLink()">🪄 مطابقة تلقائية بالاسم</button>${s.dupes.length?`<button class="btn btn-glass btn-sm" onclick="hrMergeAll()">دمج المكررين (${s.dupes.length})</button>`:''}<button class="btn btn-glass btn-sm" onclick="hrEmpForm()">+ موظف</button></div>
+   ${orph?`<div class="hr-note">رموز على الجهاز بلا موظف:</div>${orph}`:''}
+   <div class="hr-scroll"><table class="hr-tbl"><thead><tr><th>الموظف</th><th>رمز البصمة</th><th>البصمات</th><th>الحالة</th><th>ربط / إجراء</th></tr></thead><tbody>${rows||'<tr><td colspan="5">لا موظفين بعد — اسحب من الجهاز أو أضفهم.</td></tr>'}</tbody></table></div></div>
+  <div class="hr-box"><h3>📥 استيراد يدوي (احتياطي)</h3><p class="hr-note" style="margin-top:0">إن تعذّرت المزامنة التلقائية: صدّر من BioTime (التقارير ← سجلات الحضور الخام ← Excel) وارفع الملف، أو ملف JSON/CSV.</p><div class="filter-bar"><input type="file" id="prFile" accept=".xlsx,.xls,.csv,.html" onchange="prImportFile(this)"><button class="btn btn-glass btn-sm" onclick="hrImportOpen()">JSON / CSV</button><button class="btn btn-glass btn-sm" onclick="hrSnippetHelp()">أداة السحب اليدوي</button></div></div>`;
+}
+
 function hrTab(t){ HR.ui.tab=t; HR.ui.empId=''; hrRender(); }
 function hrCoSel(id){ HR.cfg.cur=id; HR.ui.cycle=''; HR.ui.empId=''; hSaveCfg(); hrRender(); }
 function hrRender(){
@@ -8442,7 +8571,7 @@ function hrRender(){
   const sel=`<select onchange="hrCoSel(this.value)">${HR.cfg.companies.map(c=>`<option value="${c.id}"${c.id===co.id?' selected':''}>${hE(c.name)}</option>`).join('')}</select>`;
   const tabs=HR_TABS.map(([k,l])=>`<button class="hr-tab${HR.ui.tab===k?' on':''}" onclick="hrTab('${k}')">${l}</button>`).join('');
   let body='';
-  try{ body=({dash:hrDash,emps:hrEmps,att:hrAtt,leaves:hrLeaves,viol:hrViol,pay:hrPay,pr:hrPr,rep:hrRep,set:hrSet})[HR.ui.tab](co); }catch(e){ console.error(e); body=`<div class="empty-note">تعذّر عرض هذا القسم: ${hE(e.message)}</div>`; }
+  try{ if(!HR_TABS.some(t=>t[0]===HR.ui.tab)) HR.ui.tab='dash'; body=({dash:hrDash,emps:hrEmps,dev:hrDev,att:hrAtt,leaves:hrLeaves,viol:hrViol,pay:hrPr,rep:hrRep,set:hrSet})[HR.ui.tab](co); }catch(e){ console.error(e); body=`<div class="empty-note">تعذّر عرض هذا القسم: ${hE(e.message)}</div>`; }
   root.innerHTML=`<div class="hr-head"><h2>👥 الموارد البشرية</h2><div class="hr-co">🏢 ${sel}<button class="btn btn-glass btn-sm" onclick="hrCompanyForm()">+ شركة</button></div></div><div class="hr-tabs">${tabs}</div><div class="hr-body">${body}</div>`;
 }
 function hrCycleBar(co){ const k=HR.ui.cycle;
@@ -8466,7 +8595,7 @@ function hrDash(co){
   let warn=0,app=0; act.forEach(e=>{ const S=hSumDays(co,e,hRange(co,e,rg.from,t<rg.to?t:rg.to)); warn+=S.amtWarn; app+=S.amtApplied; });
   const lateList=rows.filter(r=>r.d.late>0||r.d.kind==='غياب').map(r=>`<div class="hr-li"><b>${hE(r.e.name)}</b><span>${r.d.kind==='غياب'?'غياب':'دخل '+r.d.in+' — تأخر '+hE(hHM(r.d.late))}</span></div>`).join('');
   const sync=co.lastImport?`آخر استيراد من البصمة: ${hE(co.lastImport)}`:'لم تُستورد حركات البصمة بعد';
-  return `<div class="hr-cards">${hrCard(act.length,'موظفون على رأس العمل','')}${hrCard(pres,'حاضرون اليوم','','ok')}${hrCard(late,'متأخرون اليوم','','warn')}${hrCard(absent,'غائبون اليوم','','bad')}${hrCard(lv,'في إجازة','')}${hrCard(wait,'لم يبصموا بعد','')}</div>
+  return hrDevMini(co)+`<div class="hr-cards">${hrCard(act.length,'موظفون على رأس العمل','')}${hrCard(pres,'حاضرون اليوم','','ok')}${hrCard(late,'متأخرون اليوم','','warn')}${hrCard(absent,'غائبون اليوم','','bad')}${hrCard(lv,'في إجازة','')}${hrCard(wait,'لم يبصموا بعد','')}</div>
   <div class="hr-cols"><div class="hr-box"><h3>⚠️ التنبيهات (${al.length})</h3>${al.length?al.map(a=>`<div class="hr-li" onclick="hrOpenEmp('${a.e.id}')"><b>${hE(a.e.name)}</b><span>${hE(a.label)} ${a.n<0?'<em class="hr-bad">منذ '+(-a.n)+' يوم</em>':'بعد '+a.n+' يوم'} (${hDate(a.date)})</span></div>`).join(''):'<div class="empty-note">لا تنبيهات قريبة.</div>'}</div>
   <div class="hr-box"><h3>🕘 اليوم — ${hDate(t)}</h3>${lateList||'<div class="empty-note">لا متأخرين ولا غياب حتى الآن.</div>'}</div></div>
   <div class="hr-box"><h3>💰 ${hE(hCycleLabel(co,key))}</h3><div class="hr-li"><b>خصومات الحضور المطبّقة</b><span>${hN(app,2)} ر.س</span></div><div class="hr-li"><b>خصومات تحذيرية (فترة التجربة — لا تُطبّق)</b><span>${hN(warn,2)} ر.س</span></div><div class="hr-note">${co.trialUntil?'الخصم يُطبَّق على الأيام بعد '+hDate(co.trialUntil)+'.':'لم تُحدَّد فترة تجريبية — كل الخصومات مطبّقة.'} ${hE(sync)}</div></div>`;
@@ -8481,9 +8610,9 @@ function hrEmps(co){
 }
 function hrEmpsList(){ const co=hCo(), q=(HR.ui.q||'').trim(); let list=co.emps.slice().sort((a,b)=>String(a.code).localeCompare(String(b.code),'en',{numeric:true})); if(q) list=list.filter(e=>[e.name,e.code,e.dept,e.position,e.idNo,e.nationality].join(' ').includes(q)); document.getElementById('hrEmpList').innerHTML=hrEmpsTable(co,list); }
 function hrEmpsTable(co,list){
-  if(!list.length) return '<div class="empty-note">لا موظفين. أضف موظفًا أو استورد من البصمة (الإعدادات ← الاستيراد).</div>';
-  return `<div class="hr-scroll"><table class="hr-tbl"><thead><tr><th>الرمز</th><th>الاسم</th><th>القسم / المنصب</th><th>الراتب</th><th>الهوية</th><th>الحالة</th></tr></thead><tbody>${list.map(e=>{ const n=e.idExpiry?hDiff(today(),e.idExpiry):null;
-    return `<tr onclick="hrOpenEmp('${e.id}')"><td>${hE(e.code)}</td><td><b>${hE(e.name)}</b></td><td>${hE(e.dept||'—')}<br><small>${hE(e.position||'')}</small></td><td>${hSalTotal(e)?hN(hSalTotal(e)):'<small>غير محدد</small>'}</td><td>${e.idExpiry?(n<0?'<em class="hr-bad">منتهية</em>':n<=60?'<em class="hr-warn">'+n+' يوم</em>':hDate(e.idExpiry)):'<small>—</small>'}</td><td><span class="hr-pill ${e.status==='منتهي الخدمة'?'off':''}">${hE(e.status||'')}</span></td></tr>`; }).join('')}</tbody></table></div>`;
+  if(!list.length) return '<div class="empty-note">لا موظفين. أضف موظفًا أو اسحبهم من جهاز البصمة (تبويب «البصمة والجهاز»).</div>';
+  return `<div class="hr-scroll"><table class="hr-tbl"><thead><tr><th>البصمة / الرمز</th><th>الاسم</th><th>القسم / المنصب</th><th>الراتب</th><th>الهوية</th><th>الحالة</th></tr></thead><tbody>${list.map(e=>{ const n=e.idExpiry?hDiff(today(),e.idExpiry):null;
+    return `<tr onclick="hrOpenEmp('${e.id}')"><td>${e.noPunch?'<span title="معفى من البصمة">➖</span>':!e.code?'<span title="بلا رمز بصمة">❌</span>':!(co.punches||{})[e.code]?'<span title="لا بصمات لهذا الرمز">⚠️</span>':'<span title="مرتبط بالجهاز">✅</span>'} ${hE(e.code)}</td><td><b>${hE(e.name)}</b></td><td>${hE(e.dept||'—')}<br><small>${hE(e.position||'')}</small></td><td>${hSalTotal(e)?hN(hSalTotal(e)):'<small>غير محدد</small>'}</td><td>${e.idExpiry?(n<0?'<em class="hr-bad">منتهية</em>':n<=60?'<em class="hr-warn">'+n+' يوم</em>':hDate(e.idExpiry)):'<small>—</small>'}</td><td><span class="hr-pill ${e.status==='منتهي الخدمة'?'off':''}">${hE(e.status||'')}</span></td></tr>`; }).join('')}</tbody></table></div>`;
 }
 function hrOpenEmp(id){ HR.ui.tab='emps'; HR.ui.empId=id; hrRender(); window.scrollTo(0,0); }
 function hrEmpView(co,e){
@@ -8506,7 +8635,8 @@ function hrDaysTable(co,e,days){
 /* ---------- attendance ---------- */
 function hrAtt(co){
   const rg=hCycleRange(co,HR.ui.cycle), v=HR.ui.attView;
-  const sw=`<div class="filter-bar"><button class="btn ${v==='emp'?'btn-filled':'btn-glass'} btn-sm" onclick="HR.ui.attView='emp';hrRender()">حسب الموظف (الدورة)</button><button class="btn ${v==='day'?'btn-filled':'btn-glass'} btn-sm" onclick="HR.ui.attView='day';hrRender()">حسب اليوم</button><button class="btn btn-glass btn-sm" onclick="hrImportOpen()">⬇️ استيراد من البصمة</button></div>`;
+  const sw=`<div class="filter-bar"><button class="btn ${v==='emp'?'btn-filled':'btn-glass'} btn-sm" onclick="HR.ui.attView='emp';hrRender()">حسب الموظف (الدورة)</button><button class="btn ${v==='day'?'btn-filled':'btn-glass'} btn-sm" onclick="HR.ui.attView='day';hrRender()">حسب اليوم</button><button class="btn ${v==='an'?'btn-filled':'btn-glass'} btn-sm" onclick="HR.ui.attView='an';hrRender()">🔎 تحليل وتصدير سجل البصمات</button><button class="btn btn-glass btn-sm" onclick="hrTab('dev')">🖐 جهاز البصمة</button></div>`;
+  if(v==='an') return sw+prBar(co)+prAnalyze(co,prKey(co));
   if(v==='day'){
     const d=HR.ui.day||today(); const rows=co.emps.filter(e=>e.status!=='منتهي الخدمة').map(e=>({e,r:hDay(co,e,d)}));
     return sw+`<div class="hr-cyc"><button class="btn btn-glass btn-sm" onclick="HR.ui.day=hAdd('${d}',-1);hrRender()">‹</button><input type="date" value="${d}" onchange="HR.ui.day=this.value;hrRender()"><b>${HR_DOW[hDow(d)]}</b><button class="btn btn-glass btn-sm" onclick="HR.ui.day=hAdd('${d}',1);hrRender()">›</button></div><div class="hr-scroll"><table class="hr-tbl"><thead><tr><th>الرمز</th><th>الاسم</th><th>الحالة</th><th>دخول</th><th>خروج</th><th>تأخر</th><th>كل البصمات</th></tr></thead><tbody>${rows.map(({e,r})=>`<tr class="${r.kind==='غياب'&&!r.excused?'bad':(r.late>0?'warn':'')}" onclick="hrOpenEmp('${e.id}')"><td>${hE(e.code)}</td><td>${hE(e.name)}</td><td>${hE(r.kind)}${r.note?'<br><small>'+hE(r.note)+'</small>':''}</td><td>${r.in||'—'}</td><td>${r.out||'—'}</td><td>${r.late?hHM(r.late):''}</td><td><small>${r.times.join(' · ')}</small></td></tr>`).join('')}</tbody></table></div>`;
@@ -8550,14 +8680,15 @@ function hrPay(co){
 function hrRep(co){
   const key=HR.ui.cycle;
   const btn=(l,fn,d)=>`<div class="hr-rep"><div><b>${l}</b><small>${d}</small></div><button class="btn btn-filled btn-sm" onclick="${fn}">🖨 طباعة / PDF</button></div>`;
-  return hrCycleBar(co)+`<div class="hr-box"><h3>تقارير الدورة</h3>${btn('كشف الحضور والانصراف (ملخص)',`hrAttPrint('${key}',false)`,'جدول لكل موظف: حضور، غياب، تأخر، خروج مبكر، خصم')}${btn('كشف الحضور التفصيلي (يوم بيوم)',`hrAttPrint('${key}',true)`,'صفحة لكل موظف بكل أيام الدورة وأوقات الدخول والخروج')}${btn('مسير الرواتب',`hrPayPrint('${key}')`,'الإجمالي والخصومات والصافي لكل موظف')}${btn('تقرير الانضباط للإدارة',`hrDisciplinePrint('${key}')`,'أكثر المتأخرين والغائبين وأيام التأخر')}${btn('كشف الموظفين والوثائق',`hrEmpsPrint()`,'بيانات الموظفين وتواريخ انتهاء الهويات والعقود')}</div>
+  return hrCycleBar(co)+`<div class="hr-box"><h3>تقارير الدورة</h3>${btn('كشف الحضور والانصراف (ملخص)',`hrAttPrint('${key}',false)`,'جدول لكل موظف: حضور، غياب، تأخر، خروج مبكر، خصم')}${btn('كشف الحضور التفصيلي (يوم بيوم)',`hrAttPrint('${key}',true)`,'صفحة لكل موظف بكل أيام الدورة وأوقات الدخول والخروج')}${btn('تقرير الانضباط للإدارة',`hrDisciplinePrint('${key}')`,'أكثر المتأخرين والغائبين وأيام التأخر')}${btn('كشف الموظفين والوثائق',`hrEmpsPrint()`,'بيانات الموظفين وتواريخ انتهاء الهويات والعقود')}</div>
+  <div class="hr-box"><h3>💰 الرواتب</h3><div class="hr-rep"><div><b>مسير الرواتب وقسائم الرواتب وكشوف العفو والتعهدات</b><small>تُصدَّر من تبويب «الرواتب» ← فتح المحرر والتصدير (نفس أرقام المسير المعتمد)</small></div><button class="btn btn-filled btn-sm" onclick="hrTab('pay')">فتح الرواتب</button></div></div>
   <div class="hr-box"><h3>✨ بالذكاء الاصطناعي</h3><div class="filter-bar"><button class="btn btn-glass btn-sm" onclick="hrAiDiscipline()">تحليل الانضباط في الدورة</button><button class="btn btn-glass btn-sm" onclick="hrAiPolicy()">اقتراح سياسة حضور وخصم</button></div></div>`;
 }
 
 /* ---------- settings / import ---------- */
 function hrSet(co){
   return `<div class="hr-box"><h3>🏢 ${hE(co.name)}</h3><div class="hr-grid"><div class="hr-kv"><span>الدوام</span><b>${co.workStart} – ${co.workEnd} (استراحة ${co.breakMin} د)</b></div><div class="hr-kv"><span>أيام الراحة</span><b>${(co.offDays||[]).map(d=>HR_DOW[d]).join('، ')||'—'}</b></div><div class="hr-kv"><span>دورة الرواتب</span><b>من يوم ${co.cycleDay}</b></div><div class="hr-kv"><span>سماحية التأخير</span><b>${co.graceMin} د</b></div><div class="hr-kv"><span>أساس الخصم</span><b>${({total:'إجمالي الراتب',basic:'الأساسي فقط',basic_housing:'الأساسي + السكن'})[co.deductBase]}</b></div><div class="hr-kv"><span>فترة تجريبية حتى</span><b>${co.trialUntil?hDate(co.trialUntil):'لا يوجد'}</b></div></div><div class="filter-bar" style="margin-top:10px"><button class="btn btn-filled btn-sm" onclick="hrCompanyForm('${co.id}')">تعديل إعدادات الشركة</button><button class="btn btn-glass btn-sm" onclick="hrHolidayForm()">+ عطلة رسمية</button><button class="btn btn-glass btn-sm" onclick="hrHolidaysFixed()">الأعياد الثابتة (التأسيس + الوطني)</button></div>${co.holidays.length?`<div class="hr-chips">${co.holidays.sort((a,b)=>a.date.localeCompare(b.date)).map(h=>`<span class="hr-chip" onclick="hrHolidayDel('${h.id}')" title="اضغط للحذف">${hDate(h.date)} · ${hE(h.name)} ✕</span>`).join('')}</div>`:''}</div>
-  <div class="hr-box"><h3>🖐 ربط جهاز البصمة (BioTime)</h3><p class="hr-note" style="margin-top:0">${co.lastImport?'آخر استيراد: '+hE(co.lastImport)+' — ':''}الحركات: ${Object.values(co.punches).reduce((s,o)=>s+Object.values(o).reduce((a,b)=>a+b.length,0),0)}</p><div class="filter-bar"><button class="btn btn-filled btn-sm" onclick="hrImportOpen()">⬇️ استيراد الحركات والموظفين</button><button class="btn btn-glass btn-sm" onclick="hrSnippetHelp()">📋 أداة السحب اليدوي</button><button class="btn btn-glass btn-sm" onclick="hrSyncHelp()">🔄 مزامنة تلقائية</button></div></div>
+  <div class="hr-box"><h3>🖐 جهاز البصمة</h3><p class="hr-note" style="margin:0 0 8px">الربط والمزامنة ومطابقة الموظفين في تبويب «البصمة والجهاز».</p><div class="filter-bar"><button class="btn btn-filled btn-sm" onclick="hrTab('dev')">فتح البصمة والجهاز</button></div></div>
   <div class="hr-box"><h3>⚠️ إدارة البيانات</h3><div class="filter-bar"><button class="btn btn-glass btn-sm" onclick="hrBackup()">⬇ نسخة احتياطية (JSON)</button><button class="btn btn-glass btn-sm" onclick="document.getElementById('hrRestore').click()">⬆ استعادة</button><input type="file" id="hrRestore" accept=".json" hidden onchange="hrRestore(this.files[0]);this.value=''"><button class="btn btn-danger btn-sm" onclick="hrCompanyDelete('${co.id}')">حذف الشركة وكل بياناتها</button></div></div>`;
 }
 /* ---------- forms ---------- */
@@ -8592,19 +8723,19 @@ function hrCompanyDelete(id){
     if(typeof fbUser!=='undefined'&&fbUser&&fbDb){ const n=HR._n['hr_'+id]||3; for(let i=0;i<n;i++) fbDb.collection(HR_COL).doc(`${fbUser.uid}_hr_${id}_${i}`).delete().catch(()=>{}); } });
 }
 function hrEmpForm(id){
-  const co=hCo(), ex=id?co.emps.find(e=>e.id===id):null, v=ex?Object.assign({},ex,{noPunch:ex.noPunch?'1':''}):{status:'على رأس العمل',idType:'إقامة',contractType:'غير محدد المدة'};
+  const co=hCo(), ex=id?co.emps.find(e=>e.id===id):null, P0=(ex&&ex.pr)||{}, v=ex?Object.assign({},ex,{noPunch:ex.noPunch?'1':'',mode:P0.mode||'punch',ins:P0.ins||'',exc:P0.flex?'flex':(P0.noOt?'noot':''),gender:ex.gender||'M'}):{status:'على رأس العمل',idType:'إقامة',contractType:'غير محدد المدة',mode:'punch',gender:'M'};
   plnForm({title:ex?'تعديل موظف':'موظف جديد',values:v,wide:true,fields:[
-    {k:'code',label:'رمز الموظف في البصمة',req:true},{k:'name',label:'الاسم',req:true},{k:'dept',label:'القسم'},{k:'position',label:'المنصب'},{k:'nationality',label:'الجنسية'},
+    {k:'code',label:'رمز الموظف في جهاز البصمة'},{k:'name',label:'الاسم',req:true},{k:'dept',label:'القسم'},{k:'position',label:'المنصب'},{k:'nationality',label:'الجنسية'},
     {k:'status',label:'الحالة',type:'select',opts:hSel(HR_EMP_STATUS)},{k:'idType',label:'نوع الوثيقة',type:'select',opts:hSel(['هوية وطنية','إقامة','جواز سفر'])},{k:'idNo',label:'رقم الوثيقة'},{k:'idExpiry',label:'انتهاء الوثيقة',type:'date'},
     {k:'passportExpiry',label:'انتهاء الجواز',type:'date'},{k:'insuranceExpiry',label:'انتهاء التأمين الطبي',type:'date'},
     {k:'hireDate',label:'تاريخ المباشرة',type:'date'},{k:'probationEnd',label:'انتهاء فترة التجربة',type:'date'},{k:'contractType',label:'نوع العقد',type:'select',opts:hSel(['غير محدد المدة','محدد المدة','تجربة','عقد مؤقت'])},{k:'contractEnd',label:'انتهاء العقد',type:'date'},{k:'endDate',label:'تاريخ انتهاء الخدمة',type:'date'},
     {k:'basic',label:'الراتب الأساسي',type:'number'},{k:'housing',label:'بدل السكن',type:'number'},{k:'transport',label:'بدل النقل',type:'number'},{k:'other',label:'بدلات أخرى',type:'number'},{k:'gosiPct',label:'خصم التأمينات % (من الأساسي+السكن)',type:'number'},{k:'iban',label:'الآيبان'},
-    {k:'phone',label:'الجوال'},{k:'email',label:'البريد'},{k:'workStart',label:'دوام خاص: البداية (اختياري)',ph:'08:00'},{k:'workEnd',label:'دوام خاص: النهاية',ph:'17:00'},{k:'noPunch',label:'البصمة',type:'select',opts:hSel([['','مطلوبة'],['1','معفى من البصمة']])},
+    {k:'phone',label:'الجوال'},{k:'email',label:'البريد'},{k:'workStart',label:'دوام خاص: البداية (اختياري)',ph:'08:00'},{k:'workEnd',label:'دوام خاص: النهاية',ph:'17:00'},{k:'noPunch',label:'البصمة',type:'select',opts:hSel([['','مطلوبة'],['1','معفى من البصمة']])},{k:'mode',label:'نمط العمل (للرواتب)',type:'select',opts:hSel(Object.entries(PR_MODES))},{k:'gender',label:'الجنس (لصياغة التعهد)',type:'select',opts:hSel([['M','ذكر'],['F','أنثى']])},{k:'ins',label:'التأمينات الشهرية (ر.س)',type:'number'},{k:'exc',label:'استثناء الاحتساب',type:'select',opts:hSel([['','لا يوجد'],['flex','تُحسب ساعاته من دخوله المبكر (8 ساعات) بلا إضافي'],['noot','بلا إضافي']])},
     {k:'notes',label:'ملاحظات',type:'textarea',full:true},{k:'files',label:'المستندات (عقد، هوية، تعهد…)',type:'files'}],
-    onSave:o=>{ if(co.emps.some(e=>e.code===o.code&&e.id!==(ex&&ex.id))){ _showToast('رمز الموظف مستخدم','error'); return; }
-      const d=Object.assign(ex||{id:uid()},o,{noPunch:o.noPunch==='1'}); ['basic','housing','transport','other','gosiPct'].forEach(k=>{ if(d[k]==='') d[k]=0; });
+    onSave:o=>{ if(o.code&&co.emps.some(e=>e.code===o.code&&e.id!==(ex&&ex.id))){ _showToast('رمز الموظف مستخدم','error'); return; }
+      const d=Object.assign(ex||{id:uid()},o,{noPunch:o.noPunch==='1'}); d.pr=Object.assign(d.pr||{},{mode:o.mode||'punch',ins:+o.ins||0,flex:o.exc==='flex',noOt:o.exc==='noot'||o.exc==='flex'}); delete d.mode; delete d.ins; delete d.exc; ['basic','housing','transport','other','gosiPct'].forEach(k=>{ if(d[k]==='') d[k]=0; });
       if(!ex) co.emps.push(d); hSave(); HR.ui.empId=d.id; HR.ui.tab='emps'; hrRender(); _showToast('تم الحفظ','success'); },
-    onDelete:ex?()=>_showConfirm('حذف الموظف وكل سجلاته؟',{destructive:true,confirmLabel:'حذف'}).then(ok=>{ if(!ok) return; ['leaves','viol','adj','fin'].forEach(k=>co[k]=co[k].filter(x=>x.empId!==ex.id)); co.emps=co.emps.filter(e=>e.id!==ex.id); hSave(); HR.ui.empId=''; hrRender(); }):null});
+    onDelete:ex?()=>_showConfirm('حذف الموظف وكل سجلاته؟',{destructive:true,confirmLabel:'حذف'}).then(ok=>{ if(!ok) return; ['leaves','viol','adj','fin'].forEach(k=>co[k]=co[k].filter(x=>x.empId!==ex.id)); if(ex.code){ co.devIgnore=co.devIgnore||[]; if(!co.devIgnore.includes(ex.code)) co.devIgnore.push(ex.code); } co.emps=co.emps.filter(e=>e.id!==ex.id); hSave(); HR.ui.empId=''; hrRender(); }):null});
 }
 function hrEmpSel(sel){ return hCo().emps.filter(e=>e.status!=='منتهي الخدمة'||e.id===sel).map(e=>[e.id,e.code+' — '+e.name]); }
 function hrLeaveForm(empId,id){
@@ -8918,7 +9049,7 @@ function prCyc(n){ PRU.key=prKeyAdd(PRU.key,n); hrRender(); }
 function prBar(co){ const S=prSet(co), k=prKey(co), M=prMonth(co,k), rg=prRange(S,k);
   return `<div class="hr-cyc"><button class="btn btn-glass btn-sm" onclick="prCyc(-1)">‹</button><b>${hE(prMonthName(k))} <small>(${hDate(rg.from)} ← ${hDate(rg.to)})</small></b><button class="btn btn-glass btn-sm" onclick="prCyc(1)">›</button>${M.locked?'<span class="hr-pill">🔒 معتمد ومقفل</span>':''}</div>`; }
 function hrPr(co){
-  const S=prSet(co), k=prKey(co), T=[['sheet','📋 المسير'],['inputs','✍️ مدخلات الشهر'],['emps','👥 الموظفون'],['an','🔎 تحليل البصمات'],['import','⬆️ استيراد البصمة'],['cfg','⚙️ الإعدادات'],['log','🧾 السجل']];
+  const S=prSet(co), k=prKey(co), T=[['sheet','📋 المسير'],['inputs','✍️ مدخلات الشهر'],['cfg','⚙️ إعدادات الاحتساب'],['log','🧾 السجل']]; if(!T.some(x=>x[0]===PRU.tab)) PRU.tab='sheet';
   const nav=`<div class="filter-bar">${T.map(([a,l])=>`<button class="btn ${PRU.tab===a?'btn-filled':'btn-glass'} btn-sm" onclick="prGo('${a}')">${l}</button>`).join('')}</div>`;
   return nav+prBar(co)+({sheet:prSheet,inputs:prInputs,emps:prEmpsTab,an:prAnalyze,import:prImportTab,cfg:prCfgTab,log:prLogTab})[PRU.tab](co,k);
 }
@@ -8933,7 +9064,7 @@ function prSheet(co,k){
   <div class="pr-outs">${ck('amnesty','العفو عن البصمة الواحدة (يُخصم اليوم في المسير وتُصرف قيمته في كشف العفو)')}${ck('payOt','صرف الإضافي هذا الشهر')}${ck('penalties','تطبيق جزاءات اللائحة'+(S.lawApproved?'':' (معطّل: اللائحة غير معتمدة)'),!S.lawApproved)}</div></div>
   <div class="hr-box"><div class="pr-outs">${outs}</div>
   <div class="filter-bar"><button class="btn btn-filled" onclick="prOpen()">🖨 فتح المحرر والتصدير</button>${M.locked?`<button class="btn btn-glass" onclick="prUnlock()">🔓 فك الاعتماد</button>`:`<button class="btn btn-glass" onclick="prLock()">🔒 اعتماد وقفل الشهر</button>`}</div></div>
-  ${hasP?'':'<div class="empty-note">لا توجد بصمات مستوردة بعد — افتح «استيراد البصمة» وارفع ملف إكسل BioTime.</div>'}
+  ${hasP?'':'<div class="empty-note">لا توجد بصمات مستوردة بعد — افتح تبويب «البصمة والجهاز» لسحب البصمات من الجهاز أو رفع ملف BioTime.</div>'}
   <div class="hr-scroll"><table class="hr-tbl"><thead><tr><th>م</th><th>الاسم</th><th>الراتب</th><th>غياب</th><th>بصمة واحدة</th><th>خصم الغياب</th><th>دقائق التأخير</th><th>خصم التأخير</th><th>إضافي معتمد (د)</th><th>أجر الإضافي</th><th>سلف/تأمينات/تأديبي</th><th>الصافي</th></tr></thead><tbody>${rows||'<tr><td colspan="12">لا موظفين — أضفهم من تبويب «الموظفون».</td></tr>'}</tbody>
   <tfoot><tr><td colspan="2">الإجمالي</td><td>${prF(A.T.sal)}</td><td>${A.T.ab}</td><td>${A.T.single}</td><td>${prF(A.T.dAb)}</td><td>${A.T.min}</td><td>${prF(A.T.dMin)}</td><td>${A.T.appr}</td><td>${prF(A.T.otp)}</td><td>${prF(A.T.oth)}</td><td>${prF(A.T.net)}</td></tr></tfoot></table></div>
   ${Ms.amnesty?`<div class="hr-note">مبلغ العفو: <b>${prF(A.T.exc)}</b> ر.س — إجمالي الصرف: <b>${prF(A.T.tot)}</b> ر.س</div>`:''}`;
@@ -9067,7 +9198,7 @@ function prAnReset(){ Object.assign(PRF,{emp:'',dept:'',from:'',to:'',st:'',q:''
 function prAnMore(){ PRF.lim+=500; hrRender(); }
 function prAnalyze(co,k){
   const {A,all,list}=prAnData(co,k), rg=A.rg||prRange(prSet(co),k);
-  if(!all.length) return '<div class="hr-box"><div class="empty-note">لا توجد بصمات في هذه الدورة بعد. اسحبها من «استيراد البصمة ← سحب الآن» أو ارفع ملف إكسل.</div></div>';
+  if(!all.length) return '<div class="hr-box"><div class="empty-note">لا توجد بصمات في هذه الدورة بعد. اسحبها من تبويب «البصمة والجهاز» أو ارفع ملف إكسل.</div></div>';
   const depts=[...new Set(all.map(x=>x.dept).filter(Boolean))].sort(), emps=[...new Map(all.map(x=>[x.empId,x.name])).entries()];
   const sum=prAnSummary(list), tot=k2=>sum.reduce((s,b)=>s+b[k2],0), days=list.length, pres=days-tot('abs');
   const kp=(l,v)=>`<div class="hr-kv"><span>${l}</span><b>${v}</b></div>`;
