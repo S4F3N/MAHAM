@@ -8802,17 +8802,17 @@ function hrCompanyDelete(id){
     if(typeof fbUser!=='undefined'&&fbUser&&fbDb){ const n=HR._n['hr_'+id]||3; for(let i=0;i<n;i++) fbDb.collection(HR_COL).doc(`${fbUser.uid}_hr_${id}_${i}`).delete().catch(()=>{}); } });
 }
 function hrEmpForm(id){
-  const co=hCo(), ex=id?co.emps.find(e=>e.id===id):null, P0=(ex&&ex.pr)||{}, v=ex?Object.assign({},ex,{noPunch:ex.noPunch?'1':'',mode:P0.mode||'punch',ins:P0.ins||'',exc:P0.flex?'flex':(P0.noOt?'noot':''),gender:ex.gender||'M'}):{status:'على رأس العمل',idType:'إقامة',contractType:'غير محدد المدة',mode:'punch',gender:'M'};
+  const co=hCo(), ex=id?co.emps.find(e=>e.id===id):null, P0=(ex&&ex.pr)||{}, v=ex?Object.assign({},ex,{noPunch:ex.noPunch?'1':'',mode:P0.mode||'punch',ins:P0.ins||'',exc:P0.flex?'flex':(P0.comp?'comp':(P0.noOt?'noot':'')),gender:ex.gender||'M'}):{status:'على رأس العمل',idType:'إقامة',contractType:'غير محدد المدة',mode:'punch',gender:'M'};
   plnForm({title:ex?'تعديل موظف':'موظف جديد',values:v,wide:true,fields:[
     {k:'code',label:'رمز الموظف في جهاز البصمة'},{k:'name',label:'الاسم',req:true},{k:'dept',label:'القسم'},{k:'position',label:'المنصب'},{k:'nationality',label:'الجنسية'},
     {k:'status',label:'الحالة',type:'select',opts:hSel(HR_EMP_STATUS)},{k:'idType',label:'نوع الوثيقة',type:'select',opts:hSel(['هوية وطنية','إقامة','جواز سفر'])},{k:'idNo',label:'رقم الوثيقة'},{k:'idExpiry',label:'انتهاء الوثيقة',type:'date'},
     {k:'passportExpiry',label:'انتهاء الجواز',type:'date'},{k:'insuranceExpiry',label:'انتهاء التأمين الطبي',type:'date'},
     {k:'hireDate',label:'تاريخ المباشرة',type:'date'},{k:'probationEnd',label:'انتهاء فترة التجربة',type:'date'},{k:'contractType',label:'نوع العقد',type:'select',opts:hSel(['غير محدد المدة','محدد المدة','تجربة','عقد مؤقت'])},{k:'contractEnd',label:'انتهاء العقد',type:'date'},{k:'endDate',label:'تاريخ انتهاء الخدمة',type:'date'},
     {k:'basic',label:'الراتب الأساسي',type:'number'},{k:'housing',label:'بدل السكن',type:'number'},{k:'transport',label:'بدل النقل',type:'number'},{k:'other',label:'بدلات أخرى',type:'number'},{k:'gosiPct',label:'خصم التأمينات % (من الأساسي+السكن)',type:'number'},{k:'iban',label:'الآيبان'},
-    {k:'phone',label:'الجوال'},{k:'email',label:'البريد'},{k:'workStart',label:'دوام خاص: البداية (اختياري)',ph:'08:00'},{k:'workEnd',label:'دوام خاص: النهاية',ph:'17:00'},{k:'noPunch',label:'البصمة',type:'select',opts:hSel([['','مطلوبة'],['1','معفى من البصمة']])},{k:'mode',label:'نمط العمل (للرواتب)',type:'select',opts:hSel(Object.entries(PR_MODES))},{k:'gender',label:'الجنس (لصياغة التعهد)',type:'select',opts:hSel([['M','ذكر'],['F','أنثى']])},{k:'ins',label:'التأمينات الشهرية (ر.س)',type:'number'},{k:'exc',label:'استثناء الاحتساب',type:'select',opts:hSel([['','لا يوجد'],['flex','تُحسب ساعاته من دخوله المبكر (8 ساعات) بلا إضافي'],['noot','بلا إضافي']])},
+    {k:'phone',label:'الجوال'},{k:'email',label:'البريد'},{k:'workStart',label:'دوام خاص: البداية (اختياري)',ph:'08:00'},{k:'workEnd',label:'دوام خاص: النهاية',ph:'17:00'},{k:'noPunch',label:'البصمة',type:'select',opts:hSel([['','مطلوبة'],['1','معفى من البصمة']])},{k:'mode',label:'نمط العمل (للرواتب)',type:'select',opts:hSel(Object.entries(PR_MODES))},{k:'gender',label:'الجنس (لصياغة التعهد)',type:'select',opts:hSel([['M','ذكر'],['F','أنثى']])},{k:'ins',label:'التأمينات الشهرية (ر.س)',type:'number'},{k:'exc',label:'استثناء الاحتساب',type:'select',opts:hSel([['','لا يوجد'],['flex','تُحسب ساعاته من دخوله المبكر (8 ساعات) بلا إضافي'],['noot','بلا إضافي'],['comp','يُعوَّض الخروج المبكر بالحضور المبكر (بإقرار المدير)']])},
     {k:'notes',label:'ملاحظات',type:'textarea',full:true},{k:'files',label:'المستندات (عقد، هوية، تعهد…)',type:'files'}],
     onSave:o=>{ if(o.code&&co.emps.some(e=>e.code===o.code&&e.id!==(ex&&ex.id))){ _showToast('رمز الموظف مستخدم','error'); return; }
-      const d=Object.assign(ex||{id:uid()},o,{noPunch:o.noPunch==='1'}); d.pr=Object.assign(d.pr||{},{mode:o.mode||'punch',ins:+o.ins||0,flex:o.exc==='flex',noOt:o.exc==='noot'||o.exc==='flex'}); delete d.mode; delete d.ins; delete d.exc; ['basic','housing','transport','other','gosiPct'].forEach(k=>{ if(d[k]==='') d[k]=0; });
+      const d=Object.assign(ex||{id:uid()},o,{noPunch:o.noPunch==='1'}); d.pr=Object.assign(d.pr||{},{mode:o.mode||'punch',ins:+o.ins||0,flex:o.exc==='flex',comp:o.exc==='comp',noOt:o.exc==='noot'||o.exc==='flex'}); delete d.mode; delete d.ins; delete d.exc; ['basic','housing','transport','other','gosiPct'].forEach(k=>{ if(d[k]==='') d[k]=0; });
       if(!ex) co.emps.push(d); hSave(); HR.ui.empId=d.id; HR.ui.tab='emps'; hrRender(); _showToast('تم الحفظ','success'); },
     onDelete:ex?()=>_showConfirm('حذف الموظف وكل سجلاته؟',{destructive:true,confirmLabel:'حذف'}).then(ok=>{ if(!ok) return; ['leaves','viol','adj','fin'].forEach(k=>co[k]=co[k].filter(x=>x.empId!==ex.id)); if(ex.code){ co.devIgnore=co.devIgnore||[]; if(!co.devIgnore.includes(ex.code)) co.devIgnore.push(ex.code); } co.emps=co.emps.filter(e=>e.id!==ex.id); hSave(); HR.ui.empId=''; hrRender(); }):null});
 }
@@ -9032,8 +9032,9 @@ function prDay(S,e,date,times,adj,tdy,otm,Ms){
   const a=t[0], b=t[t.length-1], notes=[]; if(pre) notes.push(pre); r.kind='حاضر';
   if(P.flex){ const need=a+8*60+brk, sh=Math.max(0,need-b); r.earlyRaw=sh; if(sh>grace){ r.early=sh; notes.push('نقص ساعات '+sh+' دقيقة'); } else if(sh) notes.push('نقص '+sh+' دقيقة (ضمن السماحية)'); r.note=notes.join('، '); return r; }
   if(a<4*60){ notes.push('دخول بعد منتصف الليل – يُراجع'); }
+  else if(a<st){ const ei=st-a; r.earlyIn=ei; notes.push('حضور مبكر قبل الدوام بـ '+ei+' دقيقة'+(P.comp?' (يُعوَّض به الخروج المبكر)':' (لا أثر له على الحساب)')); }
   else if(a>st){ const l=a-st; r.lateRaw=l; if(l>grace){ r.late=l; notes.push('تأخير '+l+' دقيقة'); } else notes.push('تأخير '+l+' دقيقة (ضمن السماحية)'); }
-  if(b<en){ const l=en-b; r.earlyRaw=l; if(l>grace){ r.early=l; notes.push('خروج مبكر '+l+' دقيقة'); } else notes.push('خروج مبكر '+l+' دقيقة (ضمن السماحية)'); }
+  if(b<en){ let l=en-b; const cr=(P.comp&&r.earlyIn)?Math.min(l,r.earlyIn):0; if(cr){ l-=cr; notes.push('عُوِّض '+cr+' دقيقة من الخروج المبكر بالحضور المبكر'); } r.earlyRaw=l; if(l>grace){ r.early=l; notes.push('خروج مبكر '+l+' دقيقة'); } else if(l>0) notes.push('خروج مبكر '+l+' دقيقة (ضمن السماحية)'); }
   else if(b>en&&!P.noOt){ const sd=b-en;
     if(S.otMode==='approved'){ if(otm>0&&Ms.payOt){ const lim=Math.min(otm,+S.otMax||240,sd,Math.max(0,(Math.max(a,st)+(+S.cap||12)*60+brk)-en)); r.ot=lim; notes.push('إضافي معتمد '+lim+' دقيقة (بقاء حتى '+prT(b)+')'); if(b>=1440) notes.push('انصراف بعد منتصف الليل – استكمال دوام اليوم نفسه'); }
       else if(sd>=(+S.minStay||0)){ r.stay=sd; notes.push('بقاء بعد الدوام '+prHM(sd)); if(b>=1440) notes.push('انصراف بعد منتصف الليل – استكمال دوام اليوم نفسه'); } }
@@ -9192,17 +9193,17 @@ function prEmpsTab(co){
 }
 function prEmpForm(id){
   const co=prCo(), ex=id?co.emps.find(e=>e.id===id):null;
-  const P=(ex&&ex.pr)||{}, v=Object.assign({},ex||{status:'على رأس العمل'},{mode:P.mode||'punch',ins:P.ins||'',note:P.note||'',exc:P.flex?'flex':(P.noOt?'noot':''),gender:(ex&&ex.gender)||'M'});
+  const P=(ex&&ex.pr)||{}, v=Object.assign({},ex||{status:'على رأس العمل'},{mode:P.mode||'punch',ins:P.ins||'',note:P.note||'',exc:P.flex?'flex':(P.comp?'comp':(P.noOt?'noot':'')),gender:(ex&&ex.gender)||'M'});
   plnForm({title:ex?'تعديل موظف':'موظف جديد',values:v,wide:true,fields:[
     {k:'code',label:'رقم البصمة (اختياري)'},{k:'name',label:'الاسم',req:true},{k:'dept',label:'القسم / الوظيفة'},
     {k:'basic',label:'الراتب الأساسي',type:'number'},{k:'housing',label:'بدل السكن',type:'number'},{k:'transport',label:'بدل النقل',type:'number'},{k:'other',label:'بدلات أخرى',type:'number'},{k:'ins',label:'التأمينات الشهرية (ر.س)',type:'number'},
-    {k:'mode',label:'نمط العمل',type:'select',opts:hSel(Object.entries(PR_MODES))},{k:'gender',label:'الجنس (لصياغة التعهد)',type:'select',opts:hSel([['M','ذكر'],['F','أنثى']])},{k:'exc',label:'استثناء الاحتساب',type:'select',opts:hSel([['','لا يوجد'],['flex','تُحسب ساعاته من دخوله المبكر (8 ساعات) بلا إضافي'],['noot','بلا إضافي']])},
+    {k:'mode',label:'نمط العمل',type:'select',opts:hSel(Object.entries(PR_MODES))},{k:'gender',label:'الجنس (لصياغة التعهد)',type:'select',opts:hSel([['M','ذكر'],['F','أنثى']])},{k:'exc',label:'استثناء الاحتساب',type:'select',opts:hSel([['','لا يوجد'],['flex','تُحسب ساعاته من دخوله المبكر (8 ساعات) بلا إضافي'],['noot','بلا إضافي'],['comp','يُعوَّض الخروج المبكر بالحضور المبكر (بإقرار المدير)']])},
     {k:'workStart',label:'دوام خاص: البداية (اختياري)',ph:'07:00'},{k:'workEnd',label:'دوام خاص: النهاية (اختياري)',ph:'16:00'},
     {k:'hireDate',label:'تاريخ المباشرة (اختياري)',type:'date'},{k:'endDate',label:'تاريخ انتهاء الخدمة (اختياري)',type:'date'},
     {k:'note',label:'ملاحظة إدارية ثابتة',type:'textarea',full:true}],
     onSave:o=>{ if(o.code&&co.emps.some(e=>e.code===o.code&&e.id!==(ex&&ex.id))){ _showToast('رقم البصمة مستخدم','error'); return; }
       const d=Object.assign(ex||{id:uid(),status:'على رأس العمل',housing:0,transport:0,other:0},{code:o.code||'',name:o.name,dept:o.dept,gender:o.gender||'M',workStart:o.workStart||'',workEnd:o.workEnd||'',hireDate:o.hireDate||'',endDate:o.endDate||''});
-      ['basic','housing','transport','other'].forEach(x=>d[x]=+o[x]||0); d.pr=Object.assign(d.pr||{},{mode:o.mode||'punch',ins:+o.ins||0,note:o.note||'',flex:o.exc==='flex',noOt:o.exc==='noot'||o.exc==='flex'});
+      ['basic','housing','transport','other'].forEach(x=>d[x]=+o[x]||0); d.pr=Object.assign(d.pr||{},{mode:o.mode||'punch',ins:+o.ins||0,note:o.note||'',flex:o.exc==='flex',comp:o.exc==='comp',noOt:o.exc==='noot'||o.exc==='flex'});
       if(!ex) co.emps.push(d); hSave(); hrRender(); _showToast('تم الحفظ','success'); },
     onDelete:ex?()=>_showConfirm('حذف الموظف؟',{destructive:true,confirmLabel:'حذف'}).then(ok=>{ if(!ok) return; co.emps=co.emps.filter(e=>e.id!==ex.id); hSave(); hrRender(); }):null});
 }
