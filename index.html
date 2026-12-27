@@ -8283,7 +8283,7 @@ function goToRep(){
    maham_files (docs <uid>_hr_<id>_<n>) — بدون أي تعديل على قواعد Firestore الحالية. */
 const HR_COL='maham_files', HR_CH=700000;
 const HR_LEAVE_TYPES={'سنوية':{paid:true,bal:true},'مرضية':{paid:true},'رسمية':{paid:true},'مهمة عمل':{paid:true},'استئذان (ساعات)':{paid:true,hours:true},'بدون راتب':{paid:false},'زواج / وفاة / مولود':{paid:true},'أخرى':{paid:true}};
-const HR_VIOL_KINDS=['تعهد','تنبيه','إنذار','مخالفة','خصم','تقدير'];
+const HR_VIOL_KINDS=['تعهد','تنبيه','إنذار','تحقيق','مخالفة','خصم','تقدير'];
 const HR_FIN_KINDS={'سلفة':-1,'قسط سلفة':-1,'خصم آخر':-1,'مكافأة':1,'بدل إضافي':1,'عمولة':1,'تعويض':1};
 const HR_EMP_STATUS=['على رأس العمل','تحت التجربة','موقوف','منتهي الخدمة'];
 const HR_DOW=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
@@ -8595,7 +8595,7 @@ function hrDash(co){
   let warn=0,app=0; act.forEach(e=>{ const S=hSumDays(co,e,hRange(co,e,rg.from,t<rg.to?t:rg.to)); warn+=S.amtWarn; app+=S.amtApplied; });
   const lateList=rows.filter(r=>r.d.late>0||r.d.kind==='غياب').map(r=>`<div class="hr-li"><b>${hE(r.e.name)}</b><span>${r.d.kind==='غياب'?'غياب':'دخل '+r.d.in+' — تأخر '+hE(hHM(r.d.late))}</span></div>`).join('');
   const sync=co.lastImport?`آخر استيراد من البصمة: ${hE(co.lastImport)}`:'لم تُستورد حركات البصمة بعد';
-  return hrDevMini(co)+`<div class="hr-cards">${hrCard(act.length,'موظفون على رأس العمل','')}${hrCard(pres,'حاضرون اليوم','','ok')}${hrCard(late,'متأخرون اليوم','','warn')}${hrCard(absent,'غائبون اليوم','','bad')}${hrCard(lv,'في إجازة','')}${hrCard(wait,'لم يبصموا بعد','')}</div>
+  return hrDevMini(co)+hrAdmMini(co)+`<div class="hr-cards">${hrCard(act.length,'موظفون على رأس العمل','')}${hrCard(pres,'حاضرون اليوم','','ok')}${hrCard(late,'متأخرون اليوم','','warn')}${hrCard(absent,'غائبون اليوم','','bad')}${hrCard(lv,'في إجازة','')}${hrCard(wait,'لم يبصموا بعد','')}</div>
   <div class="hr-cols"><div class="hr-box"><h3>⚠️ التنبيهات (${al.length})</h3>${al.length?al.map(a=>`<div class="hr-li" onclick="hrOpenEmp('${a.e.id}')"><b>${hE(a.e.name)}</b><span>${hE(a.label)} ${a.n<0?'<em class="hr-bad">منذ '+(-a.n)+' يوم</em>':'بعد '+a.n+' يوم'} (${hDate(a.date)})</span></div>`).join(''):'<div class="empty-note">لا تنبيهات قريبة.</div>'}</div>
   <div class="hr-box"><h3>🕘 اليوم — ${hDate(t)}</h3>${lateList||'<div class="empty-note">لا متأخرين ولا غياب حتى الآن.</div>'}</div></div>
   <div class="hr-box"><h3>💰 ${hE(hCycleLabel(co,key))}</h3><div class="hr-li"><b>خصومات الحضور المطبّقة</b><span>${hN(app,2)} ر.س</span></div><div class="hr-li"><b>خصومات تحذيرية (فترة التجربة — لا تُطبّق)</b><span>${hN(warn,2)} ر.س</span></div><div class="hr-note">${co.trialUntil?'الخصم يُطبَّق على الأيام بعد '+hDate(co.trialUntil)+'.':'لم تُحدَّد فترة تجريبية — كل الخصومات مطبّقة.'} ${hE(sync)}</div></div>`;
@@ -8659,9 +8659,88 @@ function hrLeaves(co){
 }
 
 /* ---------- violations / admin log ---------- */
+/* ---------- المساعد الإداري: اقتراحات تلقائية من الحضور والمسير ---------- */
+const ADM_METRICS={lateD:'أيام التأخر بلا عذر (في الدورة)',earlyD:'أيام الخروج المبكر (في الدورة)',sgD:'أيام بصمة واحدة (في الدورة)',absT:'أيام الغياب بلا عذر (في الدورة)',absC:'أطول غياب متصل بلا عذر',absY:'غياب السنة العقدية (متفرق)'};
+const ADM_ACTS={'تنبيه':'تنبيه كتابي','تعهد':'تعهد خطي','إنذار':'إنذار كتابي','تحقيق':'تحقيق / طلب إفادة','قانوني':'مراجعة قانونية قبل الفسخ'};
+const ADM_RULES0=[
+  {id:'r1',m:'lateD',thr:3,act:'تنبيه',on:1},{id:'r2',m:'lateD',thr:5,act:'تعهد',on:1},{id:'r3',m:'lateD',thr:10,act:'إنذار',on:1},
+  {id:'r4',m:'earlyD',thr:5,act:'تعهد',on:1},{id:'r5',m:'sgD',thr:3,act:'تعهد',on:1},
+  {id:'r6',m:'absT',thr:2,act:'تنبيه',on:1},{id:'r7',m:'absT',thr:3,act:'تحقيق',on:1},{id:'r8',m:'absT',thr:5,act:'إنذار',on:1},
+  {id:'r9',m:'absC',thr:3,act:'تحقيق',on:1},{id:'r10',m:'absC',thr:10,act:'إنذار',on:1,law:'م80/7 — الإنذار الكتابي شرط قبل الفسخ للغياب المتصل'},{id:'r11',m:'absC',thr:15,act:'قانوني',on:1,law:'م80/7 — الغياب المتصل أكثر من 15 يومًا'},
+  {id:'r12',m:'absY',thr:20,act:'إنذار',on:1,law:'م80/7 — الإنذار الكتابي بعد 20 يومًا متفرقة'},{id:'r13',m:'absY',thr:30,act:'قانوني',on:1,law:'م80/7 — أكثر من 30 يومًا متفرقة في السنة العقدية'}];
+function admRules(co){ const S=prSet(co); if(!S.admRules) S.admRules=JSON.parse(JSON.stringify(ADM_RULES0)); return S.admRules; }
+function admKeyOf(S,date){ let k=date.slice(0,7); if(date>prRange(S,k).to) k=prKeyAdd(k,1); return k; }
+function admEvents(co,e,days,from){
+  const abs=d=>d.kind==='غياب'&&!/^إجازة بدون/.test(d.note||''), ok=days.filter(d=>!['قبل التعيين','بعد انتهاء الخدمة','قادم'].includes(d.kind));
+  const ev={lateD:ok.filter(d=>d.late>0).map(d=>d.date),earlyD:ok.filter(d=>d.early>0).map(d=>d.date),sgD:ok.filter(d=>d.kind==='بصمة واحدة').map(d=>d.date),absT:ok.filter(abs).map(d=>d.date)};
+  // أطول غياب متصل (الإجازة الأسبوعية/الرسمية لا تقطع المتصل)
+  let best=[],cur=[]; ok.forEach(d=>{ if(abs(d)) cur.push(d.date); else if(d.kind==='إجازة'){} else { if(cur.length>best.length) best=cur; cur=[]; } }); if(cur.length>best.length) best=cur; ev.absC=best; return ev; }
+let ADM_CACHE=null;
+function admEval(co){
+  const t=today(), ck=co.id+'|'+t+'|'+(co.updatedAt||0); if(ADM_CACHE&&ADM_CACHE.k===ck) return ADM_CACHE.v;
+  const S=prSet(co), cur=admKeyOf(S,t), prev=prKeyAdd(cur,-1), out=[]; const rules=admRules(co).filter(r=>r.on);
+  let first='9999'; Object.values(co.punches||{}).forEach(m=>Object.keys(m).forEach(d=>{ if(d<first) first=d; })); if(first==='9999') first=t;
+  const cycles=[cur]; if(t<=addDaysStr(prRange(S,prev).to,10)) cycles.push(prev);
+  const A={}; for(let i=0;i<=13;i++){ const k=prKeyAdd(cur,-i); A[k]=prAll(co,k,t); }
+  cycles.forEach(key=>{ const rg=prRange(S,key), tdy=t;
+    A[key].rows.forEach(r=>{ const e=co.emps.find(x=>x.id===r.empId); if(!e||e.status==='منتهي الخدمة') return;
+      const cd=r.days.filter(d=>d.date>=rg.from&&d.date<=rg.to&&d.date>=first), ev=admEvents(co,e,cd);
+      // السنة العقدية
+      const hd=e.hireDate; let ys=t.slice(0,4)+'-01-01'; if(hd){ const a=t.slice(0,4)+hd.slice(4); ys=a<=t?a:(+t.slice(0,4)-1)+hd.slice(4); }
+      const yd=[]; for(let i=0;i<=13;i++){ const k=prKeyAdd(cur,-i), row=A[k].rows.find(x=>x.empId===r.empId); if(row) row.days.forEach(d=>{ if(d.date>=ys&&d.date>=first&&d.kind==='غياب'&&!/^إجازة بدون/.test(d.note||'')) yd.push(d.date); }); }
+      ev.absY=[...new Set(yd)].sort();
+      Object.keys(ADM_METRICS).forEach(m=>{ if(m==='absY'&&key!==cur) return; const hit=rules.filter(x=>x.m===m&&ev[m].length>=x.thr).sort((a,b)=>b.thr-a.thr)[0]; if(!hit) return;
+        const dates=ev[m], trig=dates[hit.thr-1]||dates[dates.length-1]; out.push({id:r.empId+'|'+hit.id+'|'+key,empId:r.empId,key,rule:hit,m,n:dates.length,dates,trig,deadline:addDaysStr(trig,30),cyc:prMonthName(key)+' ('+hDate(rg.from)+' – '+hDate(rg.to)+')',ended:t>rg.to}); }); }); });
+  // دمج نفس الموظف والإجراء في الدورة
+  const g={}; out.forEach(o=>{ const k=o.empId+'|'+o.rule.act+'|'+o.key; if(!g[k]) g[k]=Object.assign({},o,{id:o.empId+'|'+o.rule.act+'|'+o.key,why:[]}); g[k].why.push(o); if(o.rule.thr>g[k].rule.thr&&0) g[k].rule=o.rule; });
+  const res=Object.values(g).map(o=>{ o.why.sort((a,b)=>b.rule.thr-a.rule.thr); return o; });
+  ADM_CACHE={k:ck,v:res}; return res;
+}
+function addDaysStr(d,n){ const x=new Date(d+'T12:00:00'); x.setDate(x.getDate()+n); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); }
+function admPending(co){ co.adm=co.adm||{st:{}}; const act=Object.keys(ADM_ACTS);
+  return admEval(co).filter(o=>{ if(co.adm.st[o.id]) return false; const rg=prRange(prSet(co),o.key);
+    // سجل يدوي مماثل في نفس الدورة يُسقط الاقتراح
+    const kind=o.rule.act==='قانوني'?'تحقيق':o.rule.act; return !co.viol.some(v=>v.empId===o.empId&&v.kind===kind&&v.date>=rg.from&&v.date<=addDaysStr(rg.to,10)); })
+   .sort((a,b)=>act.indexOf(b.rule.act)-act.indexOf(a.rule.act)||(a.deadline||'').localeCompare(b.deadline||'')); }
+function admText(co,o){
+  const e=co.emps.find(x=>x.id===o.empId)||{name:'—'}, M=ADM_METRICS, ds=a=>a.map(d=>d.slice(8)+'/'+d.slice(5,7)).join('، ');
+  const lines=o.why.map(w=>`${M[w.m]}: ${w.n} — ${ds(w.dates.slice(0,20))}`);
+  const prevs=co.viol.filter(v=>v.empId===o.empId&&v.date>=addDaysStr(today(),-180)&&['تعهد','تنبيه','إنذار','تحقيق','مخالفة'].includes(v.kind));
+  return {e,lines,prevs};
+}
+function hrAdmMini(co){ let n=0; try{ n=admPending(co).length; }catch(x){ console.error(x); } if(!n) return ''; return `<div class="hr-box" style="cursor:pointer;border-color:var(--primary)" onclick="HR.ui.tab='viol';hrRender()"><h3>📜 ${n} إجراء إداري بانتظار قرارك</h3><div class="hr-note">اقترحها النظام من الحضور والمسير — افتح «السجل الإداري» لتعتمد أو تعدّل أو ترفض.</div></div>`; }
+function hrAdm(co){
+  let P=[]; try{ P=admPending(co); }catch(x){ console.error(x); }
+  const H=Object.keys(co.adm&&co.adm.st||{}).map(k=>({k,s:co.adm.st[k]})).sort((a,b)=>(b.s.at||'').localeCompare(a.s.at||'')).slice(0,8);
+  const card=o=>{ const T=admText(co,o), r=o.rule, esc2=hE;
+    return `<div class="hr-box" style="margin:8px 0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><h3 style="margin:0">${esc2(T.e.name)} — <span class="hr-pill ${r.act==='قانوني'||r.act==='إنذار'?'bad':r.act==='تحقيق'?'warn':''}">${esc2(ADM_ACTS[r.act])}</span></h3><small>${esc2(o.cyc)}${o.ended?' · دورة منتهية':''}</small></div>
+      ${T.lines.map(l=>`<div class="hr-li"><span>${esc2(l)}</span></div>`).join('')}
+      ${r.law?`<div class="hr-note">⚖️ ${esc2(r.law)}${r.act==='قانوني'?(co.viol.some(v=>v.empId===o.empId&&v.kind==='إنذار'&&v.date>=addDaysStr(today(),-60))?' — يوجد إنذار سابق في السجل.':' — <b>لا يوجد إنذار كتابي سابق في السجل؛ لا يجوز الفسخ بدونه، ويجب تمكين العامل من الاعتراض.</b>'):''}</div>`:''}
+      ${T.prevs.length?`<div class="hr-note">سجل آخر 180 يومًا: ${T.prevs.map(v=>esc2(v.kind)+' '+hDate(v.date)).join('، ')} — (م68: يجوز تشديد الجزاء عند التكرار خلال 180 يومًا).</div>`:''}
+      <div class="hr-note">آخر موعد لمحاسبة العامل على هذه الواقعة: <b>${hDate(o.deadline)}</b> (م69: لا تُقبل المخالفة بعد 30 يومًا من كشفها).</div>
+      <div class="filter-bar"><button class="btn btn-filled btn-sm" onclick="admApprove('${o.id}')">✅ اعتماد وتسجيل</button><button class="btn btn-glass btn-sm" onclick="admEdit('${o.id}')">✎ تعديل</button><button class="btn btn-glass btn-sm" onclick="admReject('${o.id}')">رفض</button></div></div>`; };
+  return `<div class="hr-box"><h3>🤖 اقتراحات المساعد الإداري (${P.length})</h3><div class="hr-note">يراجع بصمات اليوم وحركة الدورة الحالية (والمنتهية حديثًا) ويقترح الإجراء المناسب. لا يُسجَّل شيء إلا بعد اعتمادك. العتبات افتراضية قابلة للتعديل ومرجعها نظام العمل ولائحة الجزاءات المعتمدة لديكم.</div>
+    <div class="filter-bar"><button class="btn btn-glass btn-sm" onclick="admRulesForm()">⚙️ قواعد التنبيه</button><button class="btn btn-glass btn-sm" onclick="ADM_CACHE=null;hrRender()">↻ تحديث</button></div>
+    ${P.length?P.map(card).join(''):'<div class="empty-note">لا اقتراحات حالية — كل المستوفى معالج أو لم تُبلغ أي عتبة.</div>'}
+    ${H.length?`<details><summary>المعالَجة مؤخرًا (${H.length})</summary>${H.map(h=>{ const o=admEval(co).find(x=>x.id===h.k), e=co.emps.find(x=>x.id===h.k.split('|')[0])||{name:'—'}; return `<div class="hr-li"><b>${hE(e.name)}</b><span>${h.s.s==='ok'?'✅ اعتُمد':'🚫 رُفض'}${h.s.why?' — '+hE(h.s.why):''} · ${hE(h.k.split('|')[1])} <button class="btn btn-glass btn-sm" onclick="admUndo('${h.k}')">استعادة</button></span></div>`; }).join('')}</details>`:''}</div>`;
+}
+function admFind(id){ const co=hCo(); return {co,o:admPending(co).find(x=>x.id===id)||admEval(co).find(x=>x.id===id)}; }
+function admPre(co,o){ const T=admText(co,o), r=o.rule, kind=r.act==='قانوني'?'تحقيق':r.act;
+  const titles={'تنبيه':'تنبيه كتابي بشأن الالتزام بالدوام','تعهد':'تعهد بالالتزام بمواعيد الدوام والبصمة','إنذار':'إنذار كتابي','تحقيق':'طلب إفادة / تحقيق في الغياب'};
+  const title=r.act==='قانوني'?'إشعار بالتحقيق قبل النظر في إنهاء العقد (م80/7)':(titles[r.act]||r.act);
+  return {empId:o.empId,kind,date:today(),title,notes:T.lines.join('\n')+'\n(الدورة: '+o.cyc+')'+(r.law?'\n'+r.law:''),auto:1,ruleId:o.id}; }
+function admApprove(id){ const {co,o}=admFind(id); if(!o) return; const pre=admPre(co,o); const d=Object.assign({id:uid()},pre); co.viol.push(d); co.adm.st[o.id]={s:'ok',at:new Date().toISOString(),vid:d.id}; hSave(); ADM_CACHE=null; hrRender(); _showToast('سُجّل في السجل الإداري — اطبع الخطاب بزر «🖨 خطاب»','success',5000); }
+function admEdit(id){ const {co,o}=admFind(id); if(!o) return; hrViolForm(o.empId,null,admPre(co,o),d=>{ co.adm.st[o.id]={s:'ok',at:new Date().toISOString(),vid:d.id}; ADM_CACHE=null; }); }
+function admReject(id){ const {co,o}=admFind(id); if(!o) return; plnForm({title:'رفض الاقتراح',values:{},fields:[{k:'why',label:'السبب (اختياري، للتوثيق)',full:true,mic:true}],onSave:v=>{ co.adm.st[o.id]={s:'no',at:new Date().toISOString(),why:v.why||''}; hSave(); ADM_CACHE=null; hrRender(); }}); }
+function admUndo(k){ const co=hCo(); const st=co.adm.st[k]; if(st&&st.vid) co.viol=co.viol.filter(v=>v.id!==st.vid); delete co.adm.st[k]; hSave(); ADM_CACHE=null; hrRender(); }
+function admRulesForm(){ const co=hCo(), R=admRules(co);
+  const rows=R.map((r,i)=>`<div class="hr-li" style="gap:6px"><label style="flex:1"><input type="checkbox" ${r.on?'checked':''} onchange="admRuleSet(${i},'on',this.checked?1:0)"> ${hE(ADM_METRICS[r.m])} ≥ <input type="number" min="1" value="${r.thr}" style="width:60px" onchange="admRuleSet(${i},'thr',+this.value||1)"></label><select onchange="admRuleSet(${i},'act',this.value)">${Object.entries(ADM_ACTS).map(([k,l])=>`<option value="${k}" ${r.act===k?'selected':''}>${l}</option>`).join('')}</select></div>`).join('');
+  plnForm({title:'قواعد التنبيه الإداري',bodyHtml:`<div class="hr-note">الغياب المتصل لا تقطعه الإجازة الأسبوعية والعطل. المواد 80/7 (30 يومًا متفرقة أو 15 متصلة، والإنذار بعد 20 أو 10) مضمّنة افتراضيًا.</div>${rows}<div class="filter-bar"><button class="btn btn-glass btn-sm" onclick="admRulesReset()">استرجاع الافتراضي</button></div>`,fields:[],noSave:true}); }
+function admRuleSet(i,k,v){ const co=hCo(); admRules(co)[i][k]=v; hSave(); ADM_CACHE=null; }
+function admRulesReset(){ const co=hCo(); prSet(co).admRules=JSON.parse(JSON.stringify(ADM_RULES0)); hSave(); ADM_CACHE=null; plnFormClose(); admRulesForm(); }
 function hrViol(co){
   const vs=co.viol.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
-  return `<div class="filter-bar"><button class="btn btn-filled btn-sm" onclick="hrViolForm()">+ تعهد / إنذار / مخالفة</button></div>${vs.length?`<div class="hr-scroll"><table class="hr-tbl"><thead><tr><th>التاريخ</th><th>الموظف</th><th>النوع</th><th>الموضوع</th><th>خصم</th><th></th></tr></thead><tbody>${vs.map(v=>{ const e=co.emps.find(x=>x.id===v.empId)||{name:'—'}; return `<tr><td>${hDate(v.date)}</td><td>${hE(e.name)}</td><td><span class="hr-pill">${hE(v.kind)}</span></td><td>${hE(v.title||'')}<br><small>${hE((v.notes||'').slice(0,100))}</small></td><td>${v.deductAmt?hN(v.deductAmt)+' ر.س':''}</td><td><button class="btn btn-glass btn-sm" onclick="hrViolPrint('${v.id}')">🖨 خطاب</button> <button class="btn btn-glass btn-sm" onclick="hrViolForm('${v.empId}','${v.id}')">تعديل</button></td></tr>`; }).join('')}</tbody></table></div>`:'<div class="empty-note">لا سجلات. يُسجَّل هنا: التعهدات (مثل تعهدات الحضور)، الإنذارات، المخالفات، وخصومات الجزاءات، وتُرفق المستندات الموقّعة.</div>'}`;
+  return hrAdm(co)+`<div class="filter-bar"><button class="btn btn-filled btn-sm" onclick="hrViolForm()">+ تعهد / إنذار / مخالفة</button></div>${vs.length?`<div class="hr-scroll"><table class="hr-tbl"><thead><tr><th>التاريخ</th><th>الموظف</th><th>النوع</th><th>الموضوع</th><th>خصم</th><th></th></tr></thead><tbody>${vs.map(v=>{ const e=co.emps.find(x=>x.id===v.empId)||{name:'—'}; return `<tr><td>${hDate(v.date)}</td><td>${hE(e.name)}</td><td><span class="hr-pill">${hE(v.kind)}</span></td><td>${hE(v.title||'')}<br><small>${hE((v.notes||'').slice(0,100))}</small></td><td>${v.deductAmt?hN(v.deductAmt)+' ر.س':''}</td><td><button class="btn btn-glass btn-sm" onclick="hrViolPrint('${v.id}')">🖨 خطاب</button> <button class="btn btn-glass btn-sm" onclick="hrViolForm('${v.empId}','${v.id}')">تعديل</button></td></tr>`; }).join('')}</tbody></table></div>`:'<div class="empty-note">لا سجلات. يُسجَّل هنا: التعهدات (مثل تعهدات الحضور)، الإنذارات، المخالفات، وخصومات الجزاءات، وتُرفق المستندات الموقّعة.</div>'}`;
 }
 
 /* ---------- payroll ---------- */
@@ -8745,10 +8824,10 @@ function hrLeaveForm(empId,id){
     onDelete:ex?()=>{ co.leaves=co.leaves.filter(l=>l.id!==ex.id); hSave(); hrRender(); }:null});
 }
 function hrLeaveSet(id,st){ const l=hCo().leaves.find(x=>x.id===id); if(l){ l.status=st; hSave(); hrRender(); } }
-function hrViolForm(empId,id){
-  const co=hCo(), ex=id?co.viol.find(l=>l.id===id):null, v=ex||{empId:empId||'',date:today(),kind:'تعهد'};
+function hrViolForm(empId,id,pre,after){
+  const co=hCo(), ex=id?co.viol.find(l=>l.id===id):null, v=ex||pre||{empId:empId||'',date:today(),kind:'تعهد'};
   plnForm({title:ex?'تعديل سجل':'سجل إداري',values:v,wide:true,fields:[{k:'empId',label:'الموظف',type:'select',opts:hrEmpSel(v.empId),req:true,full:true},{k:'kind',label:'النوع',type:'select',opts:hSel(HR_VIOL_KINDS)},{k:'date',label:'التاريخ',type:'date',req:true},{k:'title',label:'الموضوع',req:true,full:true,mic:true},{k:'notes',label:'التفاصيل',type:'textarea',full:true,mic:true},{k:'deductAmt',label:'مبلغ الخصم (ر.س) — اختياري',type:'number'},{k:'files',label:'المستندات (التعهد الموقّع…)',type:'files'}],
-    onSave:o=>{ const d=Object.assign(ex||{id:uid()},o); if(!ex) co.viol.push(d); hSave(); hrRender(); _showToast('تم الحفظ','success'); },
+    onSave:o=>{ const d=Object.assign(ex||{id:uid()},pre&&!ex?{auto:pre.auto,ruleId:pre.ruleId}:{},o); if(!ex) co.viol.push(d); if(after) after(d); hSave(); hrRender(); _showToast('تم الحفظ','success'); },
     onDelete:ex?()=>{ co.viol=co.viol.filter(l=>l.id!==ex.id); hSave(); hrRender(); }:null});
 }
 function hrFinForm(empId,id){
@@ -8824,6 +8903,7 @@ function hrViolLetterText(co,v,e){
   const d=hDate(v.date), nm=hE(e.name), ws=`${co.workStart} إلى ${co.workEnd}`;
   const t={'تعهد':`أنا الموقّع أدناه <b>${nm}</b> (رمز البصمة ${hE(e.code)})، الموظف لدى <b>${hE(co.name)}</b>، أتعهد بالالتزام بمواعيد الدوام الرسمي (${ws}) وبتسجيل الحضور والانصراف بالبصمة يوميًا، وأقرّ بعلمي بأن التأخر أو الغياب أو الخروج المبكر دون عذر مقبول يترتب عليه الخصم من الأجر وفق لائحة تنظيم العمل المعتمدة لدى الشركة ونظام العمل، وأن عدم التزامي يعرّضني للإجراءات النظامية.${v.title?'<br><br>الموضوع: '+hE(v.title):''}`,
     'إنذار':`إلى السيد/ة <b>${nm}</b> — بتاريخ ${d}<br><br>نلفت عنايتكم إلى ${hE(v.title||'مخالفة الالتزام بأنظمة الشركة')}، ${hE(v.notes||'')}<br><br>وعليه يُوجَّه إليكم هذا الإنذار، مع التنبيه بأن تكرار ذلك سيعرّضكم للإجراءات النظامية المقررة وفق لائحة تنظيم العمل.`,
+    'تحقيق':`إلى السيد/ة <b>${nm}</b> — بتاريخ ${d}<br><br><b>الموضوع: طلب إفادة خطية / إشعار بالتحقيق</b><br><br>${hE(v.title||'')}. ${hE(v.notes||'')}<br><br>عليه يُطلب منكم تقديم إفادتكم الخطية وما لديكم من مستندات أو أعذار خلال ثلاثة أيام عمل من تسلّم هذا الإشعار، وفي حال عدم الرد يُستكمل التحقيق وفق المتاح من بيانات.`,
     'مخالفة':`إلى السيد/ة <b>${nm}</b> — بتاريخ ${d}<br><br>تقرر إثبات مخالفة بحقكم: ${hE(v.title||'')}. ${hE(v.notes||'')}${v.deductAmt?'<br><br>وتقرر خصم مبلغ '+hN(v.deductAmt)+' ريال وفق اللائحة.':''}<br><br>ولكم حق التظلم وفق الإجراءات المعتمدة.`}[v.kind]||`إلى السيد/ة <b>${nm}</b> — بتاريخ ${d}<br><br>${hE(v.title||'')}<br>${hE(v.notes||'')}`;
   return t;
 }
