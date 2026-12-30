@@ -9383,7 +9383,7 @@ function prBar(co){ const S=prSet(co), k=prKey(co), M=prMonth(co,k), rg=prRange(
   const brs=Array.from(new Set(co.emps.map(e=>e.branch).filter(Boolean))); const bsel=brs.length?`<select onchange="PRU.branch=this.value;hrRender()" style="margin-inline-start:8px"><option value="">كل الفروع</option>${brs.map(b=>`<option ${PRU.branch===b?'selected':''}>${hE(b)}</option>`).join('')}</select>`:'';
   return `<div class="hr-cyc">${bsel}<button class="btn btn-glass btn-sm" onclick="prCyc(-1)">‹</button><b>${hE(prMonthName(k))} <small>(${hDate(rg.from)} ← ${hDate(rg.to)})</small></b><button class="btn btn-glass btn-sm" onclick="prCyc(1)">›</button>${M.locked?'<span class="hr-pill">🔒 معتمد ومقفل</span>':''}</div>`; }
 function hrPr(co){
-  const S=prSet(co), k=prKey(co), T=[['sheet','📋 المسير'],['inputs','✍️ مدخلات الشهر'],['cfg','⚙️ إعدادات الاحتساب'],['log','🧾 السجل']]; if(!T.some(x=>x[0]===PRU.tab)) PRU.tab='sheet';
+  const S=prSet(co), k=prKey(co), T=[['sheet','📋 المسير'],['inputs','✍️ مدخلات الشهر'],['import','⬆️ رفع ملف البصمة'],['cfg','⚙️ إعدادات الاحتساب'],['log','🧾 السجل']]; if(!T.some(x=>x[0]===PRU.tab)) PRU.tab='sheet';
   const nav=`<div class="filter-bar">${T.map(([a,l])=>`<button class="btn ${PRU.tab===a?'btn-filled':'btn-glass'} btn-sm" onclick="prGo('${a}')">${l}</button>`).join('')}</div>`;
   return nav+prBar(co)+({sheet:prSheet,inputs:prInputs,emps:prEmpsTab,an:prAnalyze,import:prImportTab,cfg:prCfgTab,log:prLogTab})[PRU.tab](co,k);
 }
