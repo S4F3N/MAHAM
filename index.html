@@ -9495,6 +9495,24 @@ function prParseTable(aoa){
   Object.values(P).forEach(o=>Object.keys(o).forEach(d=>{ o[d]=Array.from(new Set(o[d])).sort(); }));
   return {emps,punches:P,rows,table:1,dayFirst};
 }
+
+/* PDF مطبوع من تقرير الحركات: يُستخرج بالمواضع (العمود الأيمن=الرمز، ثم الوقت والتاريخ، وعلامة ص/م قد تنزل تحت التاريخ) */
+function prPdfRecs(pages){
+  const rows=[];
+  pages.forEach(items=>{ items=items.map(i=>({s:prNorm(i.s),x:i.x,y:i.y})).filter(i=>i.s);
+    items.forEach(d=>{ const m=/^(\d{1,2}\/\d{1,2}\/\d{4})\s+(\d{1,2}:\d{2})(?:\s*([مص]))?$/.exec(d.s); if(!m) return;
+      const code=items.filter(i=>/^\d+$/.test(i.s)&&i.x<d.x&&Math.abs(i.y-d.y)<10).sort((a,b)=>Math.abs(a.x-d.x+51)-Math.abs(b.x-d.x+51))[0];
+      let mk=m[3]; if(!mk){ const q=items.filter(i=>(i.s==='م'||i.s==='ص')&&i.y<d.y+2&&i.y>d.y-24&&Math.abs(i.x-d.x)<16).sort((a,b)=>Math.abs(a.y-d.y)-Math.abs(b.y-d.y))[0]; mk=q&&q.s; }
+      if(!code||!mk) return; rows.push([code.s,m[1],m[2],mk]); }); });
+  return rows;
+}
+function prTableFromRecs(rows){ return [['رقم التسجيل','التاريخ والوقت']].concat(rows.map(r=>[r[0],r[1]+' '+r[2]+' '+r[3]])); }
+async function prPdfToAoa(buf){
+  if(!window.pdfjsLib){ await new Promise((ok,no)=>{ const sc=document.createElement('script'); sc.src='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js'; sc.onload=ok; sc.onerror=()=>no(new Error('تعذّر تحميل قارئ PDF — تحقق من الاتصال')); document.head.appendChild(sc); }); pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'; }
+  const doc=await pdfjsLib.getDocument({data:new Uint8Array(buf)}).promise, pages=[];
+  for(let i=1;i<=doc.numPages;i++){ const tc=await (await doc.getPage(i)).getTextContent(); pages.push(tc.items.map(t=>({s:t.str,x:t.transform[4],y:t.transform[5],w:t.width||0}))); }
+  return prTableFromRecs(prPdfRecs(pages));
+}
 function prImportApply(co,res,branch,pfx){
   co.punches=co.punches||{}; let nEmp=0,nNew=0;
   branch=branch||''; pfx=pfx||''; if(branch){ co.branches=co.branches||[]; if(!co.branches.includes(branch)) co.branches.push(branch); co.branchPfx=co.branchPfx||{}; if(pfx) co.branchPfx[branch]=pfx; }
@@ -9506,8 +9524,9 @@ function prImportApply(co,res,branch,pfx){
 }
 async function prImportFile(inp){
   const f=inp.files&&inp.files[0]; if(!f) return; const co=prCo();
-  try{ const X=await prLib('xlsx'); const buf=await f.arrayBuffer(); const wb=X.read(buf,{type:'array',cellDates:true});
-    let aoa=[]; wb.SheetNames.forEach(n=>{ aoa=aoa.concat(X.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''})); });
+  try{ const buf=await f.arrayBuffer(); let aoa=[];
+    if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){ aoa=await prPdfToAoa(buf); }
+    else { const X=await prLib('xlsx'); const wb=X.read(buf,{type:'array',cellDates:true}); wb.SheetNames.forEach(n=>{ aoa=aoa.concat(X.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''})); }); }
     let res=prParseAoa(aoa); if(!res.emps.length||!res.rows) res=prParseTable(aoa); if(!res.emps.length||!res.rows){ _showToast('لم أجد حركات في الملف — تأكد أنه تقرير «السجلات» الخام من BioTime','error',6000); inp.value=''; return; }
     const ds=[]; Object.values(res.punches).forEach(o=>Object.keys(o).forEach(d=>ds.push(d))); ds.sort();
     const br=((document.getElementById('prBranch')||{}).value||'').trim(), pf=((document.getElementById('prPfx')||{}).value||'').trim(); const st=prImportApply(co,res,br,pf); prLog(prMonth(co,prKey(co)),`استيراد ملف بصمة: ${st.nEmp} موظف، ${res.rows} حركة (${ds[0]} → ${ds[ds.length-1]})${st.nNew?'، موظفون جدد '+st.nNew:''}`); hSave(); hrRender();
@@ -9519,7 +9538,7 @@ function prImportTab(co){
   const n=Object.keys(co.punches||{}).length;
   return `<div class="hr-box"><h3>⬆️ رفع تقرير BioTime (إكسل)</h3><p class="hr-note">من BioTime 9.5: التقارير ← سجلات الحضور (الخام) ← تصدير Excel، ثم ارفع الملف هنا. يقرأ البرنامج رأس كل موظف («رقم الموظف: …، الإسم الأول: …، القسم: …») وصفوف الحركات (الوقت والتاريخ)، ويأخذ أول وآخر بصمة في كل يوم. الاستيراد يدمج الحركات ولا يكرر المستورد سابقًا، وأي موظف جديد يُضاف تلقائيًا (أكمل راتبه من «الموظفون»).</p>
   <div class="filter-bar"><label class="pr-chk">الفرع <input id="prBranch" list="prBrL" placeholder="مثال: الراشدية (اختياري)"><datalist id="prBrL">${(co.branches||[]).map(b=>`<option value="${hE(b)}">`).join('')}</datalist></label><label class="pr-chk">بادئة رمز الموظف <input id="prPfx" size="5" placeholder="اتركه فارغًا"></label></div><p class="hr-note">لأجهزة غير مربوطة (ملف حركات: الإدارة، الاسم، رقم التسجيل، التاريخ والوقت…): ارفع الملف شهريًا بعد تحديد الفرع. عمود «النوع» يُهمل، والاعتماد على الأوقات فقط. البادئة تُستعمل فقط إن تكرر رمز موظف بين فرعين مختلفين.</p>
-  <div class="filter-bar"><input type="file" id="prFile" accept=".xlsx,.xls,.csv,.html,.htm" onchange="prImportFile(this)"></div>
+  <div class="filter-bar"><input type="file" id="prFile" accept=".xlsx,.xls,.csv,.html,.htm,.pdf" onchange="prImportFile(this)"></div>
   <div class="hr-box"><h3>☁️ سحب من المزامنة التلقائية (BioTime)</h3><p class="hr-note">يسحب البصمات والموظفين اللي رفعها سكربت المزامنة من جهاز BioTime، ويعمل من أي شبكة. يتطلب تسجيل الدخول على Firebase بنفس حساب السكربت.</p><div class="filter-bar"><button class="btn btn-filled btn-sm" onclick="prPullNow()">سحب الآن</button></div></div>
   <div class="hr-kv"><span>موظفون لديهم بصمات</span><b>${n}</b></div><div class="hr-kv"><span>آخر استيراد</span><b>${hE(co.lastImport||'—')}</b></div></div>`;
 }
