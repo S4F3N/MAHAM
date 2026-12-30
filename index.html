@@ -8375,7 +8375,8 @@ function hDay(co,e,date,nowRef){
   const adj=co.adj.filter(a=>a.empId===e.id&&a.date===date);
   const man=adj.find(a=>a.kind==='حضور يدوي'), exc=adj.find(a=>a.kind==='إعفاء');
   const times=hPunchTimes(co,e,date); r.times=times;
-  const off=(co.offDays||[]).includes(r.dow);
+  const rotOn=prSet(co).rot&&prRotElig(co,e);
+  const off=!rotOn&&(co.offDays||[]).includes(r.dow);
   const lv=hLeaveOn(co,e.id,date);
   if(lv&&!(HR_LEAVE_TYPES[lv.type]||{}).hours){ r.kind='إجازة'; r.leave=lv.type; r.note=lv.type; if(!(HR_LEAVE_TYPES[lv.type]||{paid:true}).paid){ r.unpaid=1; } return r; }
   if(hol&&!times.length){ r.kind='عطلة'; r.note=hol.name; return r; }
@@ -8383,6 +8384,7 @@ function hDay(co,e,date,nowRef){
   const today0=nowRef||today();
   if(date>today0){ r.kind='قادم'; return r; }
   if(e.noPunch){ r.kind='حاضر'; r.note='معفى من البصمة'; return r; }
+  if(rotOn) return hDayRot(co,e,date,today0,r,man,exc,lv);
   let tin=times[0]||'', tout=times.length>1?times[times.length-1]:'';
   if(man){ if(man.in) tin=man.in; if(man.out) tout=man.out; }
   if(!tin){ if(date===today0&&(hMin(new Date().toTimeString().slice(0,5))<hMin(e.workEnd||co.workEnd))){ r.kind='لم يبصم بعد'; return r; }
@@ -8394,6 +8396,28 @@ function hDay(co,e,date,nowRef){
   r.late=Math.max(0,hMin(tin)-s-(+co.graceMin||0));
   if(!tout||(hMin(tout)-hMin(tin)<30)){ r.incomplete=true; r.out=''; if(date===today0&&hMin(new Date().toTimeString().slice(0,5))<f){ r.incomplete=false; r.note='ما زال في الدوام'; } else r.note='بصمة ناقصة'; }
   else r.early=Math.max(0,f-hMin(tout));
+  if(lv){ const hrs=(+lv.hours||0)*60; let left=hrs; const a=Math.min(left,r.late); r.late-=a; left-=a; r.early=Math.max(0,r.early-left); r.note=(r.note?r.note+' · ':'')+'استئذان'; }
+  if(exc){ r.late=0; r.early=0; r.excused=true; r.note=(r.note?r.note+' · ':'')+(exc.reason||'معفى'); }
+  return r;
+}
+
+/* حضور يومي لشركة بورديات متغيرة: يعتمد محرك المسير نفسه (إسناد البصمات، الراحة المتحركة، التغطية) */
+function hRotPlan(co,S,t0){
+  let n=0,dmin='9999',dmax='0000'; Object.keys(co.punches||{}).forEach(c=>Object.keys(co.punches[c]).forEach(d=>{ n++; if(d<dmin) dmin=d; if(d>dmax) dmax=d; }));
+  const k=[n,co.leaves.length,co.emps.length,t0,JSON.stringify([S.covStart,S.covEnd,S.wkStart,S.cutoff]),co.emps.map(e=>(e.workStart||'')+(e.workEnd||'')+((e.pr||{}).offMode||'')+((e.pr||{}).offDow||'')+(e.status||'')).join()].join('|');
+  if(co._rpc&&co._rpc.k===k) return co._rpc.v; const v=n?prRotPlan(co,S,{from:dmin,to:dmax},t0):{A:{},rest:{},cover:{}}; Object.defineProperty(co,'_rpc',{value:{k,v},writable:true,enumerable:false,configurable:true}); return v;
+}
+function hDayRot(co,e,date,today0,r,man,exc,lv){
+  const S=prSet(co), rp=hRotPlan(co,S,today0), t=(rp.A[e.id]||{})[date]||[]; r.times=t.map(prT);
+  if((rp.rest[e.id]||{})[date]&&!t.length&&!man){ r.kind='راحة'; r.note='راحة أسبوعية (متحركة)'; return r; }
+  let e1=e, cv=0; if(!(rp.rest[e.id]||{})[date]&&(rp.cover[e.id]||{})[date]){ cv=1; e1=Object.assign({},e,{workStart:S.covStart,workEnd:S.covEnd}); }
+  let tt=t.slice(); if(man){ const a=prM(man.in), b=prM(man.out); if(a!=null){ tt=[a]; if(b!=null) tt.push(b); } }
+  const mm=((co.pr||{}).months||{})[prKeyOf(S,date)], x=prDay(Object.assign({},S,{off:[]}),e1,date,tt,null,today0,0,(mm&&mm.set)||{});
+  if(x.kind==='غياب'){ r.kind='غياب'; if(exc){ r.excused=true; r.note=exc.reason||'معفى'; } else r.absent=1; return r; }
+  if(x.kind==='فترة سماح'||x.kind==='قادم'){ r.kind=x.kind; return r; }
+  r.kind=x.kind==='بصمة واحدة'?'حاضر':x.kind==='عمل في يوم راحة'?'حاضر':x.kind; r.in=x.in||''; r.out=x.out||''; r.late=x.late; r.early=x.early; r.note=x.note||'';
+  if(x.sg){ r.incomplete=true; r.out=''; if(S.singleFree){ r.late=0; r.note=(r.note?r.note+'، ':'')+'تنبيه فقط (بلا خصم)'; } else if(!/ناقصة/.test(r.note)) r.note=(r.note?r.note+'، ':'')+'بصمة ناقصة'; }
+  if(cv) r.note=(r.note?r.note+'، ':'')+'تغطية وردية الزميل';
   if(lv){ const hrs=(+lv.hours||0)*60; let left=hrs; const a=Math.min(left,r.late); r.late-=a; left-=a; r.early=Math.max(0,r.early-left); r.note=(r.note?r.note+' · ':'')+'استئذان'; }
   if(exc){ r.late=0; r.early=0; r.excused=true; r.note=(r.note?r.note+' · ':'')+(exc.reason||'معفى'); }
   return r;
@@ -8622,7 +8646,7 @@ function hrEmpView(co,e){
   const mine=a=>a.filter(x=>x.empId===e.id).sort((a,b)=>(b.date||b.from||'').localeCompare(a.date||a.from||''));
   const ev=[...mine(co.leaves).map(l=>({d:l.from,i:'🏖',t:`إجازة ${l.type} — ${hDate(l.from)}${l.to&&l.to!==l.from?' إلى '+hDate(l.to):''} (${l.status})`})),...mine(co.viol).map(v=>({d:v.date,i:'📜',t:`${v.kind}: ${v.title||''}${v.deductAmt?' — خصم '+hN(v.deductAmt)+' ر.س':''}`})),...mine(co.fin).map(f=>({d:f.date,i:'💵',t:`${f.kind} ${hN(f.amount)} ر.س${f.notes?' — '+f.notes:''}`})),...mine(co.adj).map(a=>({d:a.date,i:'🛠',t:`${a.kind} — ${hDate(a.date)}${a.reason?' ('+a.reason+')':''}`}))].sort((a,b)=>(b.d||'').localeCompare(a.d||''));
   return `<div class="filter-bar"><button class="btn btn-glass btn-sm" onclick="HR.ui.empId='';hrRender()">← الموظفون</button><button class="btn btn-filled btn-sm" onclick="hrEmpForm('${e.id}')">تعديل</button><button class="btn btn-glass btn-sm" onclick="hrLeaveForm('${e.id}')">+ إجازة</button><button class="btn btn-glass btn-sm" onclick="hrViolForm('${e.id}')">+ سجل إداري</button><button class="btn btn-glass btn-sm" onclick="reqNew('${e.id}')">📨 طلب</button><button class="btn btn-glass btn-sm" onclick="hrFinForm('${e.id}')">+ حركة مالية</button><button class="btn btn-glass btn-sm" onclick="hrAdjForm('${e.id}','${today()}')">🛠 تعديل حضور</button></div>
-  <div class="hr-box"><h3>${hE(e.name)} <span class="hr-pill">${hE(e.status||'')}</span></h3><div class="hr-grid">${L('رمز البصمة',e.code)}${L('القسم',e.dept)}${L('المنصب',e.position)}${L('الجنسية',e.nationality)}${L((e.idType||'الهوية')+' / رقم',e.idNo)}${L('انتهاء الهوية',e.idExpiry&&hDate(e.idExpiry))}${L('تاريخ المباشرة',e.hireDate&&hDate(e.hireDate))}${L('انتهاء التجربة',e.probationEnd&&hDate(e.probationEnd))}${L('نوع العقد',e.contractType)}${L('انتهاء العقد',e.contractEnd&&hDate(e.contractEnd))}${L('الجوال',e.phone)}${L('البريد',e.email)}${L('الآيبان',e.iban)}${L('الراتب الأساسي',e.basic&&hN(e.basic))}${L('بدل السكن',e.housing&&hN(e.housing))}${L('بدل النقل',e.transport&&hN(e.transport))}${L('بدلات أخرى',e.other&&hN(e.other))}${L('إجمالي الراتب',hSalTotal(e)&&hN(hSalTotal(e)))}${L('الدوام الخاص',e.workStart&&(e.workStart+' – '+(e.workEnd||co.workEnd)))}${e.noPunch?L('البصمة','معفى'):''}${L('رصيد الإجازة السنوية',`${hN(bal.left)} من ${bal.ent} يوم (مستخدم ${hN(bal.used)})`)}</div>${e.notes?`<div class="hr-note">${hE(e.notes)}</div>`:''}${(e.files||[]).length?`<div class="hr-chips">${(e.files||[]).map((f,i)=>`<span class="hr-chip" onclick="hrOpenAtt('emp','${e.id}',${i})">📎 ${hE(f.name)}</span>`).join('')}</div>`:''}</div>
+  <div class="hr-box"><h3>${hE(e.name)} <span class="hr-pill">${hE(e.status||'')}</span></h3><div class="hr-grid">${L('رمز البصمة',e.code)}${L('القسم',e.dept)}${L('المنصب',e.position)}${L('الجنسية',e.nationality)}${L((e.idType||'الهوية')+' / رقم',e.idNo)}${L('انتهاء الهوية',e.idExpiry&&hDate(e.idExpiry))}${L('تاريخ المباشرة',e.hireDate&&hDate(e.hireDate))}${L('انتهاء التجربة',e.probationEnd&&hDate(e.probationEnd))}${L('نوع العقد',e.contractType)}${L('انتهاء العقد',e.contractEnd&&hDate(e.contractEnd))}${L('الجوال',e.phone)}${L('البريد',e.email)}${L('الآيبان',e.iban)}${L('الراتب الأساسي',e.basic&&hN(e.basic))}${L('بدل السكن',e.housing&&hN(e.housing))}${L('بدل النقل',e.transport&&hN(e.transport))}${L('بدلات أخرى',e.other&&hN(e.other))}${L('إجمالي الراتب',hSalTotal(e)&&hN(hSalTotal(e)))}${L('الدوام الخاص',e.workStart&&('من '+e.workStart+' إلى '+(e.workEnd||co.workEnd)))}${e.noPunch?L('البصمة','معفى'):''}${L('رصيد الإجازة السنوية',`${hN(bal.left)} من ${bal.ent} يوم (مستخدم ${hN(bal.used)})`)}</div>${e.notes?`<div class="hr-note">${hE(e.notes)}</div>`:''}${(e.files||[]).length?`<div class="hr-chips">${(e.files||[]).map((f,i)=>`<span class="hr-chip" onclick="hrOpenAtt('emp','${e.id}',${i})">📎 ${hE(f.name)}</span>`).join('')}</div>`:''}</div>
   ${hrReqBox(co,e)}
   <div class="hr-box"><h3>🕘 ${hE(hCycleLabel(co,key))}</h3>${hrCycleBar(co)}<div class="hr-cards sm">${hrCard(S.present,'حضور')}${hrCard(S.absent,'غياب','', S.absent?'bad':'')}${hrCard(S.lateDays+' ('+hHM(S.late)+')','تأخر','',S.late?'warn':'')}${hrCard(hHM(S.early),'خروج مبكر')}${hrCard(S.leave,'إجازة')}${hrCard(hN(S.amtApplied,2),'خصم مطبّق (ر.س)')}${hrCard(hN(S.amtWarn,2),'خصم تحذيري (ر.س)')}</div>${hrDaysTable(co,e,days)}</div>
   <div class="hr-box"><h3>🧾 السجل الزمني للموظف</h3>${ev.length?ev.map(x=>`<div class="hr-li"><b>${x.i} ${hDate(x.d)}</b><span>${hE(x.t)}</span></div>`).join(''):'<div class="empty-note">لا أحداث بعد.</div>'}</div>`;
