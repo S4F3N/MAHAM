@@ -8371,7 +8371,10 @@ function hRates(co,e){ const day=hBase(co,e)/(+co.divisor||30); return {day,min:
 
 /* ---------- day computation ---------- */
 function hLeaveOn(co,empId,date){ return co.leaves.find(l=>l.empId===empId&&l.status==='معتمدة'&&l.from<=date&&(l.to||l.from)>=date); }
-function hPunchTimes(co,e,date){ const p=((co.punches[e.code]||{})[date])||[]; return p.slice().sort(); }
+/* بصمات الموظف: رمزه + أي رموز إضافية (e.altCodes) سُجّل بها على الجهاز لسبب تعديل أو إعادة تسجيل */
+function prPk(co,e){ const P=co.punches||{}, base=P[e.code]||{}; const alt=String(e.altCodes||'').split(/[\s,،]+/).filter(c=>c&&c!==String(e.code)); if(!alt.length) return base;
+  const m={}; [e.code].concat(alt).forEach(c=>{ const q=P[c]||{}; Object.keys(q).forEach(d=>{ m[d]=Array.from(new Set((m[d]||[]).concat(q[d]))).sort(); }); }); return m; }
+function hPunchTimes(co,e,date){ const p=(prPk(co,e)[date])||[]; return p.slice().sort(); }
 function hDay(co,e,date,nowRef){
   const r={date,dow:hDow(date),kind:'',in:'',out:'',late:0,early:0,unpaid:0,absent:0,incomplete:false,excused:false,note:'',leave:'',times:[]};
   if(e.hireDate&&date<e.hireDate){ r.kind='قبل التعيين'; return r; }
@@ -8641,7 +8644,23 @@ function hrUploadBox(co){
   const n=Object.keys(co.punches||{}).length;
   return `<div class="hr-box"><h3>⬆️ رفع ملف حركات البصمة</h3><p class="hr-note" style="margin-top:0">للأجهزة غير المربوطة بالشبكة (ملف شهري) أو عند تعذّر المزامنة. يقبل Excel وHTML وCSV وPDF، وملفَّي الجهاز الأصليين <b>attlog.dat</b> و<b>user.dat</b> (اختر الاثنين معًا لتظهر أسماء الموظفين). يُقرأ رمز الموظف والتاريخ والوقت فقط (عمود «النوع» يُهمل)، والاستيراد يدمج الحركات ولا يكرر المستورد سابقًا، وأي موظف جديد يُضاف تلقائيًا.</p>
   <div class="filter-bar"><label class="pr-chk">الفرع <input id="prBranch" list="prBrL" placeholder="مثال: الراشدية"><datalist id="prBrL">${(co.branches||[]).map(b=>`<option value="${hE(b)}">`).join('')}</datalist></label><label class="pr-chk">بادئة الرمز <input id="prPfx" size="5" placeholder="اختياري"></label><input type="file" id="prFile" accept=".xlsx,.xls,.csv,.html,.htm,.pdf,.dat" multiple onchange="prImportFile(this)"></div>
-  <div class="filter-bar"><button class="btn btn-glass btn-sm" onclick="hrImportOpen()">JSON / CSV</button><button class="btn btn-glass btn-sm" onclick="hrSnippetHelp()">أداة السحب اليدوي</button><span class="hr-note" style="margin:0">موظفون لديهم بصمات: <b>${n}</b> · آخر استيراد: <b>${hE(co.lastImport||'—')}</b> · البادئة تُستعمل فقط إن تكرر رمز موظف بين فرعين.</span></div></div>`;
+  <div class="filter-bar"><button class="btn btn-glass btn-sm" onclick="hrImportOpen()">JSON / CSV</button><button class="btn btn-glass btn-sm" onclick="hrSnippetHelp()">أداة السحب اليدوي</button><span class="hr-note" style="margin:0">رموز لديها بصمات: <b>${n}</b> · آخر استيراد: <b>${hE(co.lastImport||'—')}</b> · البادئة تُستعمل فقط إن تكرر رمز موظف بين فرعين.</span></div></div>${hrOrphanBox(co)}`;
+}
+function hrOrphans(co){
+  const known=new Set(); co.emps.forEach(e=>{ known.add(String(e.code)); String(e.altCodes||'').split(/[\s,،]+/).filter(Boolean).forEach(c=>known.add(c)); });
+  const ign=co.ignCodes||[], P=co.punches||{}, out=[];
+  Object.keys(P).forEach(c=>{ if(known.has(c)||ign.includes(c)) return; const ds=Object.keys(P[c]).sort(); if(!ds.length) return; const n=ds.reduce((a,d)=>a+P[c][d].length,0);
+    let best=null; co.emps.forEach(e=>{ if(!e.hireDate) return; const df=Math.abs(hDiff(e.hireDate,ds[0])); if(df<=14&&(!best||df<best.df)) best={e,df}; });
+    out.push({code:c,first:ds[0],last:ds[ds.length-1],days:ds.length,n,sug:best&&best.e}); });
+  return out.sort((a,b)=>a.first.localeCompare(b.first));
+}
+function hrLinkCode(code,id){ const co=hCo(), e=co.emps.find(x=>x.id===id); if(!e) return; const a=String(e.altCodes||'').split(/[\s,،]+/).filter(Boolean); if(!a.includes(code)) a.push(code); e.altCodes=a.join(', '); hSave(); hrRender(); _showToast('رُبط الرمز '+code+' بـ '+e.name,'success'); }
+function hrIgnoreCode(code){ const co=hCo(); co.ignCodes=(co.ignCodes||[]).concat(code); hSave(); hrRender(); }
+function hrOrphanBox(co){
+  const L=hrOrphans(co); if(!L.length) return '';
+  const opts=co.emps.map(e=>`<option value="${e.id}">${hE(e.name)} (${hE(e.code)})</option>`).join('');
+  return `<div class="hr-box"><h3>🔗 رموز بصمة غير مربوطة بموظف</h3><p class="hr-note" style="margin-top:0">وردت في ملف الجهاز لكن لا موظف يحمل هذا الرمز (حُذف أو أُعيد تسجيله أثناء الشهر). اربط كل رمز بصاحبه فتُدمج بصماته مع موظفه، أو تجاهله. الاقتراح مبني على أقرب تاريخ مباشرة لأول بصمة.</p>
+  <div class="hr-scroll"><table class="hr-tbl"><thead><tr><th>الرمز</th><th>من – إلى</th><th>أيام / حركات</th><th>الاقتراح</th><th></th></tr></thead><tbody>${L.map(x=>`<tr><td><b>${hE(x.code)}</b></td><td>${hDate(x.first)} – ${hDate(x.last)}</td><td>${x.days} / ${x.n}</td><td>${x.sug?hE(x.sug.name)+' <small>(مباشرته '+hDate(x.sug.hireDate)+')</small>':'<small>—</small>'}</td><td><select id="lk_${hE(x.code)}">${x.sug?`<option value="${x.sug.id}">${hE(x.sug.name)}</option>`:'<option value="">اختر موظفًا</option>'}${opts}</select> <button class="btn btn-filled btn-sm" onclick="hrLinkCode('${hE(x.code)}',document.getElementById('lk_${hE(x.code)}').value)">ربط</button> <button class="btn btn-glass btn-sm" onclick="hrIgnoreCode('${hE(x.code)}')">تجاهل</button></td></tr>`).join('')}</tbody></table></div></div>`;
 }
 /* ---------- employees ---------- */
 function hrEmps(co){
@@ -8972,7 +8991,7 @@ function hrEmpForm(id){
     {k:'passportExpiry',label:'انتهاء الجواز',type:'date'},{k:'insuranceExpiry',label:'انتهاء التأمين الطبي',type:'date'},
     {k:'hireDate',label:'تاريخ المباشرة',type:'date'},{k:'probationEnd',label:'انتهاء فترة التجربة',type:'date'},{k:'contractType',label:'نوع العقد',type:'select',opts:hSel(['غير محدد المدة','محدد المدة','تجربة','عقد مؤقت'])},{k:'contractEnd',label:'انتهاء العقد',type:'date'},{k:'qiwaNo',label:'رقم العقد في منصة قوى'},{k:'endDate',label:'تاريخ انتهاء الخدمة',type:'date'},
     {k:'basic',label:'الراتب الأساسي',type:'number'},{k:'housing',label:'بدل السكن',type:'number'},{k:'transport',label:'بدل النقل',type:'number'},{k:'other',label:'بدلات أخرى',type:'number'},{k:'gosiPct',label:'خصم التأمينات % (من الأساسي+السكن)',type:'number'},{k:'iban',label:'الآيبان'},
-    {k:'branch',label:'الفرع'},{k:'offMode',label:'يوم الراحة الأسبوعي',type:'select',opts:hSel([['','متحرك (أول يوم بلا بصمة في الأسبوع)'],['fixed','ثابت']])},{k:'offDow',label:'اليوم الثابت',type:'select',opts:hSel(PR_DOWN.map((n,i)=>[String(i),n]))},{k:'phone',label:'الجوال'},{k:'email',label:'البريد'},{k:'workStart',label:'دوام خاص: البداية (اختياري)',ph:'08:00'},{k:'workEnd',label:'دوام خاص: النهاية',ph:'17:00'},{k:'noPunch',label:'البصمة',type:'select',opts:hSel([['','مطلوبة'],['1','معفى من البصمة']])},{k:'mode',label:'نمط العمل (للرواتب)',type:'select',opts:hSel(Object.entries(PR_MODES))},{k:'gender',label:'الجنس (لصياغة التعهد)',type:'select',opts:hSel([['M','ذكر'],['F','أنثى']])},{k:'ins',label:'التأمينات الشهرية (ر.س)',type:'number'},{k:'exc',label:'استثناء الاحتساب',type:'select',opts:hSel([['','لا يوجد'],['flex','تُحسب ساعاته من دخوله المبكر (8 ساعات) بلا إضافي'],['noot','بلا إضافي'],['comp','يُعوَّض الخروج المبكر بالحضور المبكر (بإقرار المدير)']])},
+    {k:'branch',label:'الفرع'},{k:'altCodes',label:'رموز بصمة إضافية (إن سُجّل على الجهاز برمز آخر)',ph:'مثال: 9, 10'},{k:'offMode',label:'يوم الراحة الأسبوعي',type:'select',opts:hSel([['','متحرك (أول يوم بلا بصمة في الأسبوع)'],['fixed','ثابت']])},{k:'offDow',label:'اليوم الثابت',type:'select',opts:hSel(PR_DOWN.map((n,i)=>[String(i),n]))},{k:'phone',label:'الجوال'},{k:'email',label:'البريد'},{k:'workStart',label:'دوام خاص: البداية (اختياري)',ph:'08:00'},{k:'workEnd',label:'دوام خاص: النهاية',ph:'17:00'},{k:'noPunch',label:'البصمة',type:'select',opts:hSel([['','مطلوبة'],['1','معفى من البصمة']])},{k:'mode',label:'نمط العمل (للرواتب)',type:'select',opts:hSel(Object.entries(PR_MODES))},{k:'gender',label:'الجنس (لصياغة التعهد)',type:'select',opts:hSel([['M','ذكر'],['F','أنثى']])},{k:'ins',label:'التأمينات الشهرية (ر.س)',type:'number'},{k:'exc',label:'استثناء الاحتساب',type:'select',opts:hSel([['','لا يوجد'],['flex','تُحسب ساعاته من دخوله المبكر (8 ساعات) بلا إضافي'],['noot','بلا إضافي'],['comp','يُعوَّض الخروج المبكر بالحضور المبكر (بإقرار المدير)']])},
     {k:'notes',label:'ملاحظات',type:'textarea',full:true},{k:'files',label:'المستندات (اختر نوع كل مستند)',type:'files',full:true,kinds:HR_DOC_ALL,exp:true,max:40}],
     onSave:o=>{ if(o.code&&co.emps.some(e=>e.code===o.code&&e.id!==(ex&&ex.id))){ _showToast('رمز الموظف مستخدم','error'); return; }
       const d=Object.assign(ex||{id:uid()},o,{noPunch:o.noPunch==='1'}); d.pr=Object.assign(d.pr||{},{offMode:o.offMode||'',offDow:+o.offDow||0,mode:o.mode||'punch',ins:+o.ins||0,flex:o.exc==='flex',comp:o.exc==='comp',noOt:o.exc==='noot'||o.exc==='flex'}); delete d.mode; delete d.ins; delete d.exc; delete d.offMode; delete d.offDow; if(d.branch&&!(co.branches||[]).includes(d.branch)) (co.branches=co.branches||[]).push(d.branch); ['basic','housing','transport','other','gosiPct'].forEach(k=>{ if(d[k]==='') d[k]=0; });
@@ -9370,7 +9389,7 @@ const PR_TPL0={
   proc:'1. حسم الأجر غير الجزاء: يُحسم أجر مدة الغياب ودقائق التأخر والانصراف المبكر الفعلية لأن الأجر مقابل العمل، ويُضاف إليه الجزاء المقرر في الجدول عند توقيعه.\n2. سماحية الشركة: {السماحية} دقائق تساهلاً إدارياً، ومن تجاوزها يُحسم عليه أجر كامل مدة التأخر أو الانصراف المبكر من بداية الدوام أو حتى نهايته، ولا يُعد ذلك مدة سماح نظامية.\n3. البصمة الواحدة: اليوم الذي فيه بصمة حضور دون انصراف أو العكس يُعامل غياباً ما لم يقدم الموظف عذراً مقبولاً، ويُحسب التأخر من وقت بصمة الحضور.\n4. اللائحة المعتمدة: لا يُوقَّع جزاء غير منصوص عليه في لائحة تنظيم العمل المعتمدة للشركة والمعلنة للعمال. وإلى حين اعتماد اللائحة على منصة قوى يقتصر الحسم على أجر مدة الغياب والتأخر والانصراف المبكر الفعلية دون أي جزاء.\n5. التحقيق: لا يُوقَّع جزاء يزيد على حسم أجر يوم واحد إلا بعد إبلاغ العامل كتابةً بما نُسب إليه، وسماع أقواله وتحقيق دفاعه، وإثبات ذلك في محضر.\n6. الحد الشهري: لا يزيد ما يُحسم جزاءً على أجر خمسة أيام في الشهر الواحد، ولا يُوقَّع على المخالفة الواحدة أكثر من جزاء.\n7. المدد: لا يُتهم العامل بمخالفة مضى على كشفها أكثر من 30 يوماً، ولا يُوقَّع جزاء بعد مضي 30 يوماً من ثبوت المخالفة.\n8. التكرار: تُحتسب المخالفة تكراراً إذا وقعت خلال 180 يوماً من سابقتها، وإلا عوملت كمخالفة أولى.\n9. الإبلاغ والقيد: يُبلَّغ العامل كتابةً بالجزاء ونوعه ومقداره وسببه، ويُقيد في ملفه وسجل الجزاءات.\n10. حد الاستقطاع: لا يجوز أن يتجاوز مجموع ما يُحسم من أجر العامل في الشهر نصف أجره المستحق، إلا ما تأذن به المحكمة العمالية.\n11. الاعتراض: للعامل الاعتراض على الجزاء كتابةً وفق ما تنظمه اللائحة، وله اللجوء إلى المحكمة العمالية.\n12. الفصل للغياب: لا يُفصل العامل للغياب إلا بعد إنذاره كتابةً عند بلوغ غيابه عشرة أيام متصلة أو عشرين يوماً متقطعة، وفق المادة (80) من نظام العمل.',
 };
 function prSet(co){
-  const d={start:'08:00',end:'17:00',brk:60,off:[5],cycle:27,calcFrom:'',grace:10,cap:12,otMax:240,otMult:1.5,div:30,hrDiv:8,rateBase:'total',friPay:false,singleMode:'separate',otMode:'approved',minStay:60,autoCarry:false,lawApproved:false,rot:false,singleFree:false,covStart:'16:00',covEnd:'24:00',wkStart:6,cutoff:240,
+  const d={start:'08:00',end:'17:00',brk:60,off:[5],cycle:27,calcFrom:'',grace:10,cap:12,otMax:240,otMult:1.5,div:30,hrDiv:8,rateBase:'total',friPay:false,singleMode:'separate',otMode:'approved',minStay:60,autoCarry:false,lawApproved:false,rot:false,singleFree:false,satMode:'work',covStart:'16:00',covEnd:'24:00',wkStart:6,cutoff:240,
     hdr:'قسم الموارد البشرية',footer:'',logo:'',font:11,margin:10,tpl:{},vt:null};
   co.pr=co.pr||{set:{},months:{}}; co.pr.set=Object.assign(d,co.pr.set); co.pr.set.tpl=Object.assign({},PR_TPL0,co.pr.set.tpl||{}); if(!co.pr.set.vt) co.pr.set.vt=JSON.parse(JSON.stringify(PR_VT0));
   return co.pr.set;
@@ -9409,7 +9428,7 @@ function prDay(S,e,date,times,adj,tdy,otm,Ms){
   const pre=adj&&adj.dk==='carry'?'استكمال دوام اليوم السابق'+(an&&an!=='استكمال دوام اليوم السابق'?' – '+an:''):'';
   if(off){ r.kind='إجازة'; if(S.rot&&!t.length) r.note='راحة أسبوعية (متحركة)'; if(t.length>1){ r.kind='عمل في يوم راحة'; r.note='بصمة حضور وانصراف في يوم إجازة'+(S.friPay?' – تُحتسب بأجر يوم':'')+' – يُطلب تعهد بعدم التكرار'; if(S.friPay) r.pay=1; r.flag='off'; }
     else if(t.length===1){ r.note='بصمة يوم الإجازة ('+PR_DOWN[r.dow]+') – يُطلب تعهد بعدم التكرار'; r.flag='off'; } return r; }
-  if(!t.length){ r.kind='غياب'; r.note=pre||'لا توجد بصمة'; return r; }
+  if(!t.length){ if(r.dow===6){ const sm=((Ms.sat||{})[date])||S.satMode||'work'; if(sm==='remote'){ r.kind='عن بُعد'; r.note='سبت مرن – عمل عن بُعد بلا غياب'; return r; } } r.kind='غياب'; r.note=pre||'لا توجد بصمة'; return r; }
   if(S.rot){ for(let i=t.length-1;i>0;i--) if(t[i]-t[i-1]<=5) t.splice(i,1); if(t.length>1&&t[t.length-1]-t[0]<30) t.length=1; }
   if(t.length===1){ const isIn=S.rot?Math.abs(t[0]-st)<=Math.abs(t[0]-en):t[0]<720; const nt=isIn?'بصمة حضور فقط':'بصمة انصراف فقط'; r.kind='بصمة واحدة'; r.sg=1; const nts=[nt];
     if(isIn&&(S.rot||t[0]>=4*60)&&t[0]>st){ const l=t[0]-st; r.lateRaw=l; if(l>grace){ r.late=l; r.lateSg=l; nts.push('تأخير '+l+' دقيقة'); } }
@@ -9439,7 +9458,7 @@ function prCarry(punches,from,to,onlyDates){
 /* الإجازات المعتمدة في قسم الإجازات تُحتسب في المسير تلقائيًا */
 function prLeaveAdj(co,e,d){ const lv=(co.leaves||[]).find(l=>l.empId===e.id&&l.status==='معتمدة'&&l.from<=d&&(l.to||l.from)>=d&&!(HR_LEAVE_TYPES[l.type]||{}).hours); if(!lv) return null; const t=HR_LEAVE_TYPES[lv.type]||{paid:true}; return {dk:!t.paid?'unpaid':lv.type==='مهمة عمل'?'mission':'leave',note:lv.type+' (من قسم الإجازات)'}; }
 function prViol(co,e,rg,S,Ms,tdy){
-  const pk=(co.punches||{})[e.code]||{}, from=prAdd(rg.from,-180), ev=[];
+  const pk=prPk(co,e), from=prAdd(rg.from,-180), ev=[];
   for(let d=from;d<=rg.to;d=prAdd(d,1)){ const x=prDay(S,e,d,pk[d],prLeaveAdj(co,e,d),tdy,0,Ms); if(['فترة سماح','قبل التعيين','قادم'].includes(x.kind)) continue;
     if(x.kind==='غياب'&&!x.sg) ev.push({date:d,type:'abs',min:0}); else { const m=Math.max(x.late,x.early); if(m>0) ev.push({date:d,type:x.late>=x.early?'late':'early',min:m}); } }
   const vt=S.vt||PR_VT0, out=[];
@@ -9451,7 +9470,7 @@ function prViol(co,e,rg,S,Ms,tdy){
 /* ===== ورديات متغيرة: إسناد البصمات للورديات + الراحة المتحركة + التغطية ===== */
 function prRotElig(co,e){ return (e.pr&&e.pr.mode||'punch')==='punch'&&e.status!=='منتهي الخدمة'&&!e.noPunch&&e.code!==''&&e.code!=null; }
 function prRotAssign(co,S,e){
-  const pk=(co.punches||{})[e.code]||{}, st=prM(e.workStart||S.start), cs=prM(S.covStart||'16:00');
+  const pk=prPk(co,e), st=prM(e.workStart||S.start), cs=prM(S.covStart||'16:00');
   let ne=prM(e.workEnd||S.end); if(ne<=st) ne+=1440; let ce=prM(S.covEnd||'24:00'); if(ce<=cs) ce+=1440;
   const ws=Math.min(st,cs)-180, we=Math.max(ne,ce)+(+S.cutoff||240), out={};
   Object.keys(pk).sort().forEach(d=>{ (pk[d]||[]).forEach(x=>{ const T=prM(x); if(T==null) return; let dd=d, v=T;
@@ -9485,7 +9504,7 @@ function prEmpCalc(co,e,key,M,tdy){
   r.otherD=sum('other'); r.cx={}; r.cxAdd=0; r.cxSub=0; (S.customCols||[]).filter(c=>c.src==='input').forEach(c=>{ const v=sum('cx:'+c.id); r.cx[c.id]=v; if(c.eff==='add') r.cxAdd+=v; else if(c.eff==='sub') r.cxSub+=v; });
   if(PR_COMPUTED.includes(mode)){
     const carryDates=inp.filter(i=>i.kind==='day'&&i.dk==='carry').map(i=>i.date);
-    let pk=(co.punches||{})[e.code]||{}; pk=S.autoCarry&&!S.rot?prCarry(pk,rg.from,rg.to):pk; const rp=S.rot&&prRotElig(co,e)?prRotPlan(co,S,rg,tdy):null;
+    let pk=prPk(co,e); pk=S.autoCarry&&!S.rot?prCarry(pk,rg.from,rg.to):pk; const rp=S.rot&&prRotElig(co,e)?prRotPlan(co,S,rg,tdy):null;
     if(carryDates.length) pk=prCarry(pk,rg.from,rg.to,carryDates);
     for(let d=rg.from;d<=rg.to;d=prAdd(d,1)){
       const a=inp.find(i=>i.kind==='day'&&i.date===d), om=inp.filter(i=>i.kind==='ot'&&i.date===d).reduce((s,i)=>s+(+i.amount||0),0);
@@ -9560,9 +9579,10 @@ function prSheet(co,k){
   const C0={co,M,S,A}, cols=prCols(M,'payroll').filter(c=>c.show&&c.k!=='sig'), TT=Object.assign({},A.T,{base:A.T.sal});
   const rows=A.rows.map((r,i)=>`<tr>${cols.map(c=>prCell(C0,r,c.k,i,'payroll').replace(/ contenteditable/g,'').replace(/ data-[ef]="[^"]*"/g,'')).join('')}</tr>`).join('');
   const outs=Object.keys(PR_OUTS).map(o=>`<label class="pr-chk"><input type="checkbox" ${M.outs[o]?'checked':''} onchange="prOut('${o}',this.checked)"> ${PR_OUTS[o]}</label>`).join('');
-  const hasP=co.emps.some(e=>(co.punches||{})[e.code]);
+  const hasP=co.emps.some(e=>Object.keys(prPk(co,e)).length);
   const ck=(k2,l,dis)=>`<label class="pr-chk" ${dis?'style="opacity:.5"':''}><input type="checkbox" ${Ms[k2]?'checked':''} ${dis?'disabled':''} onchange="prMset('${k2}',this.checked)"> ${l}</label>`;
   return `<div class="hr-box"><h3>إعدادات هذا الشهر</h3><div class="filter-bar"><label class="pr-chk">بدء الاحتساب الفعلي <input type="date" value="${hE(Ms.calcFrom||'')}" onchange="prMset('calcFrom',this.value)"></label><button class="btn btn-glass btn-sm" onclick="prCopyMonth()">نسخ إعدادات الشهر السابق</button></div>
+  ${prSatBox(co,k,Ms)}
   <div class="pr-outs">${ck('amnesty','العفو عن البصمة الواحدة (يُخصم اليوم في المسير وتُصرف قيمته في كشف العفو)')}${ck('payOt','صرف الإضافي هذا الشهر')}${S.rot?ck('stayComp','مقاصة التأخير بالبقاء بعد الدوام (استثناء لهذا الشهر)'):''}${ck('penalties','تطبيق جزاءات اللائحة'+(S.lawApproved?'':' (معطّل: اللائحة غير معتمدة)'),!S.lawApproved)}</div></div>
   <div class="hr-box"><div class="pr-outs">${outs}</div>
   <div class="filter-bar"><button class="btn btn-filled" onclick="prOpen()">🖨 فتح المحرر والتصدير</button>${M.locked?`<button class="btn btn-glass" onclick="prUnlock()">🔓 فك الاعتماد</button>`:`<button class="btn btn-glass" onclick="prLock()">🔒 اعتماد وقفل الشهر</button>`}</div></div>
@@ -9573,6 +9593,12 @@ function prSheet(co,k){
   ${Ms.amnesty?`<div class="hr-note">مبلغ العفو: <b>${prF(A.T.exc)}</b> ر.س — إجمالي الصرف: <b>${prF(A.T.tot)}</b> ر.س</div>`:''}`;
 }
 function prOut(o,v){ const M=prMonth(prCo(),PRU.key); M.outs[o]=v; hSave(); }
+function prSatBox(co,k,Ms){
+  const S=prSet(co), rg=prRange(S,k), L=[]; for(let d=rg.from;d<=rg.to;d=prAdd(d,1)) if(prDow(d)===6) L.push(d); if(!L.length) return '';
+  const def=S.satMode==='remote'?'عن بُعد':'دوام';
+  return `<div class="filter-bar" style="flex-wrap:wrap"><b>أيام السبت (الافتراضي: ${def})</b>${L.map(d=>{ const cur=(Ms.sat||{})[d]||''; return `<label class="pr-chk">${hDate(d)} <select onchange="prSatSet('${d}',this.value)"><option value="" ${cur===''?'selected':''}>افتراضي</option><option value="work" ${cur==='work'?'selected':''}>دوام</option><option value="remote" ${cur==='remote'?'selected':''}>عن بُعد</option></select></label>`; }).join('')}</div>`;
+}
+function prSatSet(d,v){ const co=prCo(), M=prMonth(co,PRU.key); if(prGuard(M)){ hrRender(); return; } M.set.sat=Object.assign({},M.set.sat||{}); if(v) M.set.sat[d]=v; else delete M.set.sat[d]; prLog(M,'السبت '+d+': '+(v==='remote'?'عن بُعد':v==='work'?'دوام':'افتراضي')); hSave(); hrRender(); }
 function prMset(k,v){ const co=prCo(), M=prMonth(co,PRU.key); if(prGuard(M)){ hrRender(); return; } M.set[k]=v; prLog(M,'إعداد الشهر «'+k+'»: '+v); hSave(); hrRender(); }
 function prCopyMonth(){ const co=prCo(), k=PRU.key, M=prMonth(co,k); if(prGuard(M)) return; const pk=prKeyAdd(k,-1), P=co.pr.months[pk]; if(!P){ _showToast('لا توجد إعدادات للشهر السابق','error'); return; }
   M.set=Object.assign({},P.set,{calcFrom:''}); P.inputs.filter(i=>['fixed','amnabs'].includes(i.kind)).forEach(i=>{ if(!M.inputs.some(x=>x.empId===i.empId&&x.kind===i.kind)) M.inputs.push(Object.assign({},i,{id:uid()})); });
@@ -9712,13 +9738,14 @@ async function prImportDat(inp){
   if(users){ co.devUsers=Object.assign(co.devUsers||{},users); }
   if(!att){ if(users){ let n=0; co.emps.forEach(e=>{ const nm=(co.devUsers||{})[e.code]; if(nm&&/^موظف\s/.test(e.name||'')){ e.name=nm; n++; } }); hSave(); hrRender(); _showToast(`قُرئ ملف المستخدمين: ${Object.keys(users).length} مستخدم${n?'، وحُدّثت أسماء '+n:''}`,'success',6000); } else _showToast('لم أجد حركات في ملف attlog.dat','error',6000); inp.value=''; return; }
   const U=co.devUsers||{}, hasU=Object.keys(U).length>0, skipped=[];
-  att.emps=att.emps.filter(x=>{ const known=co.emps.some(e=>String(e.code)===String(x.code)); if(hasU&&!known&&!(x.code in U)){ skipped.push(x.code); delete att.punches[x.code]; return false; } x.name=U[x.code]||''; return true; });
+  const orph={}; att.emps=att.emps.filter(x=>{ const known=co.emps.some(e=>String(e.code)===String(x.code)||String(e.altCodes||'').split(/[\s,،]+/).includes(String(x.code))); if(hasU&&!known&&!(x.code in U)){ skipped.push(x.code); orph[x.code]=att.punches[x.code]; delete att.punches[x.code]; return false; } x.name=U[x.code]||''; return true; });
   att.rows=att.emps.reduce((s,x)=>s+Object.values(att.punches[x.code]).reduce((a,v)=>a+v.length,0),0);
   const ds=[]; Object.values(att.punches).forEach(o=>Object.keys(o).forEach(d=>ds.push(d))); ds.sort();
   const br=((document.getElementById('prBranch')||{}).value||'').trim(), pf=((document.getElementById('prPfx')||{}).value||'').trim(); const st=prImportApply(co,att,br,pf);
+  Object.keys(orph).forEach(c=>{ const dst=co.punches[c]=co.punches[c]||{}; Object.keys(orph[c]).forEach(d=>{ dst[d]=Array.from(new Set((dst[d]||[]).concat(orph[c][d]))).sort(); }); });
   co.emps.forEach(e=>{ const nm=U[e.code]; if(nm&&/^موظف\s/.test(e.name||'')) e.name=nm; });
-  prLog(prMonth(co,prKey(co)),`استيراد ملف جهاز (.dat): ${st.nEmp} موظف، ${att.rows} حركة (${ds[0]} → ${ds[ds.length-1]})${skipped.length?'، رموز غير معرّفة تُركت: '+skipped.join('، '):''}`); hSave(); hrRender();
-  _showToast(`تم استيراد ${att.rows} حركة لـ ${st.nEmp} موظف${st.nNew?' (جدد: '+st.nNew+')':''}${skipped.length?' — تُركت رموز محذوفة من الجهاز: '+skipped.join('، '):''}`,'success',9000);
+  prLog(prMonth(co,prKey(co)),`استيراد ملف جهاز (.dat): ${st.nEmp} موظف، ${att.rows} حركة (${ds[0]} → ${ds[ds.length-1]})${skipped.length?'، رموز غير مربوطة (راجعها في «البصمة والجهاز»): '+skipped.join('، '):''}`); hSave(); hrRender();
+  _showToast(`تم استيراد ${att.rows} حركة لـ ${st.nEmp} موظف${st.nNew?' (جدد: '+st.nNew+')':''}${skipped.length?' — رموز غير مربوطة بموظف: '+skipped.join('، ')+' (اربطها من «البصمة والجهاز»)':''}`,'success',9000);
   inp.value='';
 }
 async function prImportFile(inp){
@@ -9832,7 +9859,7 @@ function prCfgForm(){
     {k:'otMode',label:'العمل الإضافي',type:'select',opts:hSel([['approved','بالاعتماد فقط (تكليف معتمد)'],['auto','آلي بعد نهاية الدوام']])},{k:'minStay',label:'أقل بقاء بعد الدوام يُسجَّل (دقيقة)',type:'number'},
     {k:'lawApproved',label:'لائحة تنظيم العمل معتمدة على قوى؟',type:'select',opts:hSel([['0','لا'],['1','نعم']])},{k:'friPay',label:'حضور وانصراف في يوم الراحة',type:'select',opts:hSel([['0','ملاحظة تعهد فقط'],['1','يُحتسب بأجر يوم']])},
     {k:'autoCarry',label:'نقل بصمة ما بعد منتصف الليل تلقائيًا',type:'select',opts:hSel([['0','لا (يدويًا من مدخلات الشهر)'],['1','نعم']])},
-    {k:'rot',label:'ورديات متغيرة (راحة أسبوعية متحركة + تغطية + ورديات تعبر منتصف الليل)',type:'select',opts:hSel([['0','لا'],['1','نعم']])},{k:'singleFree',label:'البصمة الناقصة (واحدة فقط)',type:'select',opts:hSel([['0','تُعامل غيابًا / تأخيرًا حسب الإعداد'],['1','تنبيه فقط بلا خصم']])},{k:'covStart',label:'وردية التغطية: البداية',ph:'16:00'},{k:'covEnd',label:'وردية التغطية: النهاية',ph:'24:00'},{k:'wkStart',label:'بداية الأسبوع (6=السبت … 0=الأحد)',type:'number'},{k:'cutoff',label:'بصمات ما بعد نهاية الوردية تتبع اليوم السابق حتى (دقيقة)',type:'number'}],
+    {k:'rot',label:'ورديات متغيرة (راحة أسبوعية متحركة + تغطية + ورديات تعبر منتصف الليل)',type:'select',opts:hSel([['0','لا'],['1','نعم']])},{k:'satMode',label:'السبت المرن (إن لم توجد بصمة)',type:'select',opts:hSel([['work','دوام: يُحسب غيابًا'],['remote','عن بُعد: لا غياب']])},{k:'singleFree',label:'البصمة الناقصة (واحدة فقط)',type:'select',opts:hSel([['0','تُعامل غيابًا / تأخيرًا حسب الإعداد'],['1','تنبيه فقط بلا خصم']])},{k:'covStart',label:'وردية التغطية: البداية',ph:'16:00'},{k:'covEnd',label:'وردية التغطية: النهاية',ph:'24:00'},{k:'wkStart',label:'بداية الأسبوع (6=السبت … 0=الأحد)',type:'number'},{k:'cutoff',label:'بصمات ما بعد نهاية الوردية تتبع اليوم السابق حتى (دقيقة)',type:'number'}],
     onSave:o=>{ const t=prM(o.start),u=prM(o.end); if(t==null||u==null){ _showToast('صيغة وقت الدوام غير صحيحة','error'); return; }
       Object.assign(S,{start:o.start,end:o.end,brk:+o.brk||0,off:String(o.off||'').split(/[,،\s]+/).filter(x=>x!=='').map(Number).filter(x=>x>=0&&x<=6),cycle:Math.min(28,Math.max(1,+o.cycle||27)),grace:+o.grace||0,cap:+o.cap||12,otMult:+o.otMult||1.5,otMax:+o.otMax||240,div:+o.div||30,hrDiv:+o.hrDiv||8,rateBase:o.rateBase,otMode:o.otMode,minStay:+o.minStay||0,lawApproved:o.lawApproved==='1',friPay:o.friPay==='1',autoCarry:o.autoCarry==='1',rot:o.rot==='1',singleFree:o.singleFree==='1',covStart:o.covStart||'16:00',covEnd:o.covEnd||'24:00',wkStart:o.wkStart===''||o.wkStart==null?6:+o.wkStart,cutoff:+o.cutoff||240});
       hSave(); hrRender(); _showToast('تم الحفظ','success'); }});
@@ -9998,7 +10025,7 @@ function prDocs(C){
   if(O.exc&&C.M.set.amnesty){ const R=prVis(C,'exc',rows.filter(r=>r.exc>0)); if(R.length){ const T=prSum(R,['cnt','exc','net','tot']); T.exc=pr2(R.reduce((s,r)=>s+r.excRaw,0)); T.tot=pr2(R.reduce((s,r)=>s+r.netRaw+r.excRaw,0));
     const intro='قررت الإدارة العفو عن عدم تسجيل بصمة الانصراف (أو الحضور) لهذا الشهر، لكونه الشهر الأول لتطبيق نظام البصمة، وصرف قيمة تلك الأيام للموظفين التالين بعد خصم ما ثبت فيها من تأخير، وذلك بعد توقيع كل موظف على تعهد بالالتزام. أما الغياب الفعلي والتأخير والخروج المبكر فقد خُصمت في المسير. ولن يُعفى عن ذلك اعتبارًا من دورة '+C.nextCycle+'.';
     push('exc','L','كشف العفو',prHead(C,'exc','كشف العفو عن بصمة الانصراف — شهر '+C.mon,'الفترة '+C.per+' — المبالغ بالريال السعودي')+`<div class="nt" style="font-size:1em;margin:.3em 0">${pe(C,'exc|intro',intro)}</div>`+prTable(C,'exc',R,T)+prSigs(C,'exc',SG)); } }
-  const hasP=r=>{ const pk=(C.co.punches||{})[r.code]||{}; return Object.keys(pk).some(d=>d>=C.rg.from&&d<=C.rg.to); };
+  const hasP=r=>{ const ee=C.co.emps.find(x=>x.id===r.empId), pk=ee?prPk(C.co,ee):((C.co.punches||{})[r.code]||{}); return Object.keys(pk).some(d=>d>=C.rg.from&&d<=C.rg.to); };
   if(O.logs){ rows.filter(r=>r.days.length&&hasP(r)&&!(C.M.hide.logs||{})[r.empId]).forEach(r=>{ const D=r.days.filter(d=>!['قبل التعيين','بعد انتهاء الخدمة','قادم'].includes(d.kind));
     const body=D.map(d=>`<tr><td>${hDate(d.date)}</td><td>${PR_DOWN[d.dow]}</td><td>${d.in||'—'}</td><td>${d.out||'—'}</td><td class="t" contenteditable data-t="log|${r.empId}|${d.date}|kind">${hE(C.M.txt['log|'+r.empId+'|'+d.date+'|kind']!=null?C.M.txt['log|'+r.empId+'|'+d.date+'|kind']:d.kind)}</td><td class="t" contenteditable data-t="log|${r.empId}|${d.date}|note">${hE(C.M.txt['log|'+r.empId+'|'+d.date+'|note']!=null?C.M.txt['log|'+r.empId+'|'+d.date+'|note']:(d.note||''))}</td></tr>`).join('');
     const meta=`القسم: ${hE(r.dept)} — رقم البصمة: ${hE(r.code)} — الدوام: ${r.st} – ${r.en} — غياب: ${r.ab} — بصمة واحدة: ${r.single}${r.lateSg?' (تأخير فيها '+r.lateSg+' د)':''} — إضافي معتمد: ${r.appr||0} د`;
