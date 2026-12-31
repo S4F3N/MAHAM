@@ -8656,11 +8656,22 @@ function hrOrphans(co){
 }
 function hrLinkCode(code,id){ const co=hCo(), e=co.emps.find(x=>x.id===id); if(!e) return; const a=String(e.altCodes||'').split(/[\s,،]+/).filter(Boolean); if(!a.includes(code)) a.push(code); e.altCodes=a.join(', '); hSave(); hrRender(); _showToast('رُبط الرمز '+code+' بـ '+e.name,'success'); }
 function hrIgnoreCode(code){ const co=hCo(); co.ignCodes=(co.ignCodes||[]).concat(code); hSave(); hrRender(); }
+function hrMergeEmp(fromId,toId){ const co=hCo(), f=co.emps.find(x=>x.id===fromId), t=co.emps.find(x=>x.id===toId); if(!f||!t||f===t){ _showToast('اختر الموظف الصحيح','error'); return; }
+  _showConfirm('دمج «'+f.name+'» ('+f.code+') في «'+t.name+'»؟ تُنقل بصماته وسجلاته إليه ويُحذف السجل المكرر.',{confirmLabel:'دمج'}).then(ok=>{ if(!ok) return;
+    const a=String(t.altCodes||'').split(/[\s,،]+/).filter(Boolean); [f.code].concat(String(f.altCodes||'').split(/[\s,،]+/)).filter(c=>c&&c!==String(t.code)&&!a.includes(c)).forEach(c=>a.push(c)); t.altCodes=a.join(', ');
+    ['leaves','viol','adj','fin','reqs'].forEach(k=>(co[k]||[]).forEach(x=>{ if(x.empId===f.id) x.empId=t.id; })); co.emps=co.emps.filter(x=>x.id!==f.id); hSave(); hrRender(); _showToast('تم الدمج في '+t.name,'success'); }); }
+function hrTempBox(co){
+  const T=co.emps.filter(e=>/^موظف\s+\d+$/.test(e.name||'')&&!e.basic); if(!T.length) return '';
+  const real=co.emps.filter(e=>!T.includes(e)), opt=(sug)=>real.map(e=>`<option value="${e.id}" ${sug&&sug.id===e.id?'selected':''}>${hE(e.name)} (${hE(e.code)})</option>`).join('');
+  return `<div class="hr-box"><h3>🧩 سجلات مؤقتة أُنشئت من رمز الجهاز</h3><p class="hr-note" style="margin-top:0">هذه سجلات بلا اسم حقيقي (أُنشئت تلقائيًا من الرمز). ادمج كل واحد في صاحبه الحقيقي فتنتقل بصماته إليه ويُحذف المكرر.</p>
+  <div class="hr-scroll"><table class="hr-tbl"><tbody>${T.map(e=>{ const ds=Object.keys((co.punches||{})[e.code]||{}).sort(); let best=null; real.forEach(r=>{ if(!r.hireDate||!ds.length) return; const df=Math.abs(hDiff(r.hireDate,ds[0])); if(df<=14&&(!best||df<best.df)) best={id:r.id,df}; });
+    return `<tr><td><b>${hE(e.name)}</b></td><td>${ds.length?hDate(ds[0])+' – '+hDate(ds[ds.length-1])+' ('+ds.length+' يوم)':'—'}</td><td><select id="mg_${e.id}">${opt(best)}</select> <button class="btn btn-filled btn-sm" onclick="hrMergeEmp('${e.id}',document.getElementById('mg_${e.id}').value)">دمج</button></td></tr>`; }).join('')}</tbody></table></div></div>`;
+}
 function hrOrphanBox(co){
-  const L=hrOrphans(co); if(!L.length) return '';
+  const L=hrOrphans(co); if(!L.length) return hrTempBox(co);
   const opts=co.emps.map(e=>`<option value="${e.id}">${hE(e.name)} (${hE(e.code)})</option>`).join('');
   return `<div class="hr-box"><h3>🔗 رموز بصمة غير مربوطة بموظف</h3><p class="hr-note" style="margin-top:0">وردت في ملف الجهاز لكن لا موظف يحمل هذا الرمز (حُذف أو أُعيد تسجيله أثناء الشهر). اربط كل رمز بصاحبه فتُدمج بصماته مع موظفه، أو تجاهله. الاقتراح مبني على أقرب تاريخ مباشرة لأول بصمة.</p>
-  <div class="hr-scroll"><table class="hr-tbl"><thead><tr><th>الرمز</th><th>من – إلى</th><th>أيام / حركات</th><th>الاقتراح</th><th></th></tr></thead><tbody>${L.map(x=>`<tr><td><b>${hE(x.code)}</b></td><td>${hDate(x.first)} – ${hDate(x.last)}</td><td>${x.days} / ${x.n}</td><td>${x.sug?hE(x.sug.name)+' <small>(مباشرته '+hDate(x.sug.hireDate)+')</small>':'<small>—</small>'}</td><td><select id="lk_${hE(x.code)}">${x.sug?`<option value="${x.sug.id}">${hE(x.sug.name)}</option>`:'<option value="">اختر موظفًا</option>'}${opts}</select> <button class="btn btn-filled btn-sm" onclick="hrLinkCode('${hE(x.code)}',document.getElementById('lk_${hE(x.code)}').value)">ربط</button> <button class="btn btn-glass btn-sm" onclick="hrIgnoreCode('${hE(x.code)}')">تجاهل</button></td></tr>`).join('')}</tbody></table></div></div>`;
+  <div class="hr-scroll"><table class="hr-tbl"><thead><tr><th>الرمز</th><th>من – إلى</th><th>أيام / حركات</th><th>الاقتراح</th><th></th></tr></thead><tbody>${L.map(x=>`<tr><td><b>${hE(x.code)}</b></td><td>${hDate(x.first)} – ${hDate(x.last)}</td><td>${x.days} / ${x.n}</td><td>${x.sug?hE(x.sug.name)+' <small>(مباشرته '+hDate(x.sug.hireDate)+')</small>':'<small>—</small>'}</td><td><select id="lk_${hE(x.code)}">${x.sug?`<option value="${x.sug.id}">${hE(x.sug.name)}</option>`:'<option value="">اختر موظفًا</option>'}${opts}</select> <button class="btn btn-filled btn-sm" onclick="hrLinkCode('${hE(x.code)}',document.getElementById('lk_${hE(x.code)}').value)">ربط</button> <button class="btn btn-glass btn-sm" onclick="hrIgnoreCode('${hE(x.code)}')">تجاهل</button></td></tr>`).join('')}</tbody></table></div></div>`+hrTempBox(co);
 }
 /* ---------- employees ---------- */
 function hrEmps(co){
